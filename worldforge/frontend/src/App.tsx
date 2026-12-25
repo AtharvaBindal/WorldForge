@@ -578,7 +578,13 @@ export default function App() {
   }
 
   return (
-    <div className="wf-ambient-bg flex h-full flex-col overflow-hidden text-slate-100">
+    <div className="wf-ambient-bg relative flex h-full flex-col overflow-hidden text-slate-100">
+      {/* Drifting Liquid Glass Ambient Aurora Orbs */}
+      <div aria-hidden="true" className="wf-orb wf-orb-1" />
+      <div aria-hidden="true" className="wf-orb wf-orb-2" />
+      <div aria-hidden="true" className="wf-orb wf-orb-3" />
+
+      <div className="relative z-10 flex h-full flex-col overflow-hidden p-2 gap-2">
       <TopBar
         worlds={worlds}
         activeWorld={activeWorld}
@@ -619,7 +625,7 @@ export default function App() {
           </button>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 gap-2 overflow-hidden">
           {sidebarOpen && (
             <Sidebar
               width={sidebarWidth}
@@ -645,28 +651,28 @@ export default function App() {
             />
           )}
 
-          <main ref={splitContainerRef} className="flex min-w-0 flex-1 overflow-hidden">
+          <main ref={splitContainerRef} className="wf-panel flex min-w-0 flex-1 overflow-hidden rounded-2xl border">
             <section
               style={splitOpen ? { width: `${splitRatio * 100}%` } : undefined}
               onMouseDown={() => setFocusedPane('primary')}
-              className={`flex min-w-0 flex-col overflow-hidden ${splitOpen ? 'shrink-0' : 'flex-1'} ${
+              className={`wf-workspace-glass flex min-w-0 flex-col overflow-hidden transition-[width] duration-75 ${splitOpen ? 'shrink-0' : 'flex-1'} ${
                 splitOpen && focusedPane === 'primary' ? 'ring-1 ring-inset ring-[var(--wf-accent-ring)]' : ''
               }`}
             >
               {splitOpen && (
-                <div className="flex h-9 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0e131e] px-2.5">
+                <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/10 bg-white/[0.03] px-2.5">
                   <select
                     value={activeTab?.id ?? ''}
                     onChange={(e) => setActiveTab(activeWorld.id, e.target.value, 'primary')}
                     aria-label="Primary pane"
-                    className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none"
+                    className="max-w-[260px] rounded-lg border border-white/10 bg-black/25 px-2 py-0.5 text-xs text-slate-200 outline-none"
                   >
-                    {tabs.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                    {tabs.map((t) => <option key={t.id} value={t.id} className="bg-[#111622]">{t.title}</option>)}
                   </select>
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Primary</span>
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Primary</span>
                 </div>
               )}
-              <div className="min-h-0 flex-1 overflow-hidden">{renderTabContent(activeTab)}</div>
+              <div key={activeTab?.id} className="wf-fade-up min-h-0 flex-1 overflow-hidden">{renderTabContent(activeTab)}</div>
             </section>
 
             {splitOpen && (
@@ -676,34 +682,35 @@ export default function App() {
                   role="separator"
                   aria-orientation="vertical"
                   aria-label="Resize split panes"
-                  className="w-1 shrink-0 cursor-col-resize bg-slate-800/80 transition hover:bg-[var(--wf-accent)]"
+                  className="w-1 shrink-0 cursor-col-resize bg-white/10 transition hover:bg-[var(--wf-accent)]"
                 />
                 <section
                   onMouseDown={() => setFocusedPane('secondary')}
-                  className={`flex min-w-0 flex-1 flex-col overflow-hidden ${
-                    focusedPane === 'secondary' ? 'ring-1 ring-inset ring-sky-500/40' : ''
+                  className={`wf-workspace-glass flex min-w-0 flex-1 flex-col overflow-hidden ${
+                    focusedPane === 'secondary' ? 'ring-1 ring-inset ring-sky-400/40' : ''
                   }`}
                 >
-                  <div className="flex h-9 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0e131e] px-2.5">
+                  <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/10 bg-white/[0.03] px-2.5">
                     <select
                       value={secondaryTab?.id ?? ''}
                       onChange={(e) => setActiveTab(activeWorld.id, e.target.value, 'secondary')}
                       aria-label="Secondary pane"
-                      className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none"
+                      className="max-w-[260px] rounded-lg border border-white/10 bg-black/25 px-2 py-0.5 text-xs text-slate-200 outline-none"
                     >
-                      {tabs.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                      {tabs.map((t) => <option key={t.id} value={t.id} className="bg-[#111622]">{t.title}</option>)}
                     </select>
-                    <button type="button" onClick={() => toggleSplitPane(activeWorld.id)} className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+                    <button type="button" onClick={() => toggleSplitPane(activeWorld.id)} className="wf-glass-btn rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white">
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-hidden">{renderTabContent(secondaryTab ?? activeTab)}</div>
+                  <div key={secondaryTab?.id} className="wf-fade-up min-h-0 flex-1 overflow-hidden">{renderTabContent(secondaryTab ?? activeTab)}</div>
                 </section>
               </>
             )}
           </main>
         </div>
       )}
+      </div>
 
       <WorldModal open={worldModalOpen} mode="create" onClose={() => setWorldModalOpen(false)} onSubmit={handleCreateWorld} />
 

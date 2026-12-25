@@ -84,8 +84,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="h-full overflow-y-auto px-6 py-8 lg:px-10">
       <div className="mx-auto max-w-5xl space-y-8">
         {/* Hero */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-[#141c2b] via-[#101622] to-[#0d121c] p-6 sm:p-8">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[var(--wf-accent-soft)] blur-3xl" />
+        <div className="wf-glass-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[var(--wf-orb-1)] blur-3xl opacity-60" />
           <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="max-w-2xl">
               <div className="mb-2 flex items-center gap-2">
@@ -125,8 +125,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
           {/* Metrics */}
           <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="wf-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs text-slate-300/80">
                 <FileText className="h-3.5 w-3.5 text-[var(--wf-accent-hover)]" />
                 Documents
               </div>
@@ -134,8 +134,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {documents.length}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="wf-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs text-slate-300/80">
                 <FolderIcon className="h-3.5 w-3.5 text-amber-400" />
                 Folders
               </div>
@@ -143,8 +143,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {folders.length}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="wf-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs text-slate-300/80">
                 <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
                 Total Words
               </div>
@@ -152,8 +152,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {totalWords.toLocaleString()}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="wf-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs text-slate-300/80">
                 <Network className="h-3.5 w-3.5 text-cyan-400" />
                 Links
               </div>
@@ -166,10 +166,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* World Tools Launcher */}
         <section>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-300/75">
             World Tools & Utilities
           </h2>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {([
               ['graph', 'World Graph', Network, 'Cytoscape + Time Slider'],
               ['timelines', 'Timelines', Clock, 'Eras, Events & Calendar'],
@@ -185,11 +185,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 key={id}
                 type="button"
                 onClick={() => onOpenTool(id, label)}
-                className="flex flex-col items-start gap-1 rounded-xl border border-slate-800 bg-[#121824]/90 p-3.5 text-left transition hover:border-[var(--wf-accent)] hover:bg-[#171f2f]"
+                className="wf-glass-card wf-glass-card-interactive flex flex-col items-start gap-1.5 rounded-2xl p-4 text-left"
               >
-                <Icon className="h-4 w-4 text-[var(--wf-accent-hover)]" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06]">
+                  <Icon className="h-4 w-4 text-[var(--wf-accent-hover)]" />
+                </div>
                 <span className="mt-1 text-xs font-semibold text-white">{label}</span>
-                <span className="text-[11px] text-slate-500">{desc}</span>
+                <span className="text-[11px] text-slate-400">{desc}</span>
               </button>
             ))}
           </div>
@@ -218,7 +220,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   key={type}
                   type="button"
                   onClick={() => onCreateDocument(type)}
-                  className="flex flex-col items-start gap-2 rounded-xl border border-slate-800 bg-[#121824]/90 p-3 text-left transition hover:border-[var(--wf-accent)] hover:bg-[#171f2f]"
+                  className="wf-glass-card wf-glass-card-interactive flex flex-col items-start gap-2 rounded-2xl p-3 text-left"
                 >
                   <FilePlus2 className="h-4 w-4 text-[var(--wf-accent-hover)]" />
                   <span className="text-xs font-medium text-slate-200">{meta.label}</span>
@@ -240,7 +242,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 This world has no documents yet. Use Quick Create above to start building!
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/70 overflow-hidden rounded-xl border border-slate-800 bg-[#121824]/85">
+              <div className="wf-glass-card divide-y divide-white/[0.07] overflow-hidden rounded-2xl">
                 {recentDocs.map((doc) => {
                   const meta = DOC_TYPE_META[doc.doc_type] ?? DOC_TYPE_META.document;
                   const fName = doc.folder_id ? folderNames.get(doc.folder_id) : null;
@@ -279,7 +281,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
               By Document Type
             </h2>
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-[#121824]/85 p-4">
+            <div className="wf-glass-card space-y-2 rounded-2xl p-4">
               {Object.keys(typeCounts).length === 0 ? (
                 <p className="text-xs text-slate-500">No entries recorded yet.</p>
               ) : (

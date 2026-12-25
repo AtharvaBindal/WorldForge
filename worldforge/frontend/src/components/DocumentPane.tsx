@@ -440,10 +440,10 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
   const typeMeta = getTypeMeta(docType);
 
   return (
-    <div className="flex h-full min-h-0 bg-[#0c1018]/60">
+    <div className="flex h-full min-h-0 bg-transparent">
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Toolbar */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.025] px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <select
               value={docType}
@@ -1047,7 +1047,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
       {/* Right Contextual Drawer */}
       {drawer !== 'none' && (
-        <aside className="flex w-72 shrink-0 flex-col border-l border-slate-800 bg-[#0f141f]">
+        <aside className="wf-slide-in flex w-72 shrink-0 flex-col border-l border-white/10 bg-black/25 backdrop-blur-2xl">
           <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2.5">
             <span className="text-xs font-semibold capitalize text-slate-200">
               {drawer === 'backlinks' ? 'Links & Backlinks' : drawer === 'versions' ? 'Version History' : drawer}

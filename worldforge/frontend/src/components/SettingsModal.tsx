@@ -115,7 +115,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="flex h-[540px] max-h-[88vh] w-full max-w-3xl overflow-hidden rounded-xl border border-slate-700/80 bg-[#131926] shadow-2xl"
+        className="wf-glass-modal flex h-[560px] max-h-[88vh] w-full max-w-3xl overflow-hidden rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left nav */}

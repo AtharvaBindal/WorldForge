@@ -100,7 +100,7 @@ export const WorldModal: React.FC<WorldModalProps> = ({
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-700/80 bg-[#131926] p-6 shadow-2xl"
+        className="wf-glass-modal w-full max-w-lg rounded-2xl p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

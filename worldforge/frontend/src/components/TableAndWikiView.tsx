@@ -69,11 +69,11 @@ export const TablesView: React.FC<{
                     className="w-24 bg-transparent text-slate-300 outline-none"
                   />
                 </td>
-                <td className="px-3 py-2">
+                <td className="max-w-[260px] px-3 py-2">
                   <input
                     defaultValue={doc.summary}
                     onBlur={(e) => e.target.value !== doc.summary && void saveCell(doc, 'summary', e.target.value)}
-                    className="w-full bg-transparent text-slate-400 outline-none focus:text-slate-100"
+                    className="w-full truncate bg-transparent text-slate-400 outline-none focus:text-slate-100"
                   />
                 </td>
                 <td className="px-3 py-2 font-mono text-slate-400">{doc.word_count}</td>

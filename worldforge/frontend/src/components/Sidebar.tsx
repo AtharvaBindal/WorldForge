@@ -276,7 +276,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {openMenu?.key === menuKey && (
           <div
-            className="fixed z-50 w-48 rounded-xl border border-slate-700 bg-[#141a26] p-1 shadow-2xl"
+            className="wf-glass-popover fixed z-50 w-48 rounded-2xl p-1"
             style={{ top: openMenu.top, left: openMenu.left }}
             onMouseLeave={() => setOpenMenu(null)}
           >
@@ -427,7 +427,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {openMenu?.key === menuKey && (
           <div
-            className="fixed z-50 w-44 rounded-xl border border-slate-700 bg-[#141a26] p-1 shadow-2xl"
+            className="wf-glass-popover fixed z-50 w-44 rounded-2xl p-1"
             style={{ top: openMenu.top, left: openMenu.left }}
             onMouseLeave={() => setOpenMenu(null)}
           >
@@ -538,7 +538,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{ width }}
-      className="wf-panel relative flex h-full shrink-0 flex-col border-r"
+      className="wf-panel relative flex h-full shrink-0 flex-col overflow-hidden rounded-2xl border"
     >
       {/* Top explorer controls */}
       <div className="space-y-2 border-b border-slate-800/80 p-2.5">
@@ -714,7 +714,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {newMenuOpen && (
           <div
-            className="absolute bottom-14 left-2.5 right-2.5 z-40 rounded-xl border border-slate-700 bg-[#141a26] p-1.5 shadow-2xl"
+            className="wf-glass-popover absolute bottom-14 left-2.5 right-2.5 z-40 rounded-2xl p-1.5"
             onMouseLeave={() => setNewMenuOpen(false)}
           >
             <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

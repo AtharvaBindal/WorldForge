@@ -1047,7 +1047,7 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
 
       {/* Right Contextual Drawer */}
       {drawer !== 'none' && (
-        <aside className="wf-slide-in flex w-72 shrink-0 flex-col border-l border-white/10 bg-black/25 backdrop-blur-2xl">
+        <aside className="wf-slide-in flex w-72 shrink-0 flex-col border-l border-white/10 bg-[#0d1322]/85">
           <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2.5">
             <span className="text-xs font-semibold capitalize text-slate-200">
               {drawer === 'backlinks' ? 'Links & Backlinks' : drawer === 'versions' ? 'Version History' : drawer}

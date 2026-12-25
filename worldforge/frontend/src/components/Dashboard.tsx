@@ -85,7 +85,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="mx-auto max-w-5xl space-y-8">
         {/* Hero */}
         <div className="wf-glass-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[var(--wf-orb-1)] blur-3xl opacity-60" />
+          <div
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-75"
+            style={{ background: 'radial-gradient(circle, var(--wf-orb-1) 0%, transparent 68%)' }}
+          />
           <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="max-w-2xl">
               <div className="mb-2 flex items-center gap-2">

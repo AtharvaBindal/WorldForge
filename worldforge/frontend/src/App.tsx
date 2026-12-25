@@ -552,7 +552,7 @@ export default function App() {
           <h1 className="text-lg font-semibold text-white">Backend Connection Error</h1>
           <p className="text-sm text-slate-400">{bootError}</p>
           <p className="text-xs text-slate-500">
-            Make sure the FastAPI server is running on <code>http://127.0.0.1:8000</code>.
+            Verify that the backend API service is reachable at <code>/api/health</code>.
           </p>
         </div>
         <button

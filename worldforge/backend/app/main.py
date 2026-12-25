@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import APP_ENV, APP_NAME, CORS_ORIGINS, SEED_DEMO_DATA
 from app.database import Base, SessionLocal, engine, ensure_schema_migrations
+import app.models_intelligence  # noqa: F401
 from app.routers import documents, entity_types, folders, links, preferences, search, tools, worlds
 from app.seed import seed_demo_world
 

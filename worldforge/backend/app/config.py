@@ -29,3 +29,9 @@ _raw_origins = os.getenv("CORS_ORIGINS", ",".join(_default_origins))
 CORS_ORIGINS = [origin.strip() for origin in _raw_origins.split(",") if origin.strip()]
 
 SEED_DEMO_DATA = os.getenv("SEED_DEMO_DATA", "true").lower() in ("1", "true", "yes")
+
+# Story Intelligence Engine configuration (Phase 1+)
+WORLDFORGE_ENCRYPTION_KEY = os.getenv("WORLDFORGE_ENCRYPTION_KEY", "")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+WORKER_MODE = os.getenv("WORKER_MODE", "local")  # local | cloud
+WORKER_LEASE_SECONDS = int(os.getenv("WORKER_LEASE_SECONDS", "300"))

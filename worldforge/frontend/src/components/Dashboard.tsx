@@ -1,18 +1,26 @@
 import React from 'react';
 import {
+  Activity,
   BookOpen,
   Clock,
   FilePlus2,
   FileText,
   Folder as FolderIcon,
   FolderPlus,
+  GitBranch,
+  MapPin,
+  Network,
+  Pencil,
   Search,
   Settings,
+  Table2,
+  Wrench,
 } from 'lucide-react';
 import {
   DOC_TYPE_META,
   type DocType,
   type Folder,
+  type WorkspaceToolKind,
   type World,
   type WorldDocument,
 } from '../types';
@@ -24,6 +32,7 @@ interface DashboardProps {
   onCreateDocument: (docType: DocType) => void;
   onCreateFolder: () => void;
   onOpenDocument: (doc: WorldDocument) => void;
+  onOpenTool: (tool: WorkspaceToolKind, title: string) => void;
   onOpenSearch: () => void;
   onOpenSettings: () => void;
 }
@@ -55,6 +64,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onCreateDocument,
   onCreateFolder,
   onOpenDocument,
+  onOpenTool,
   onOpenSearch,
   onOpenSettings,
 }) => {
@@ -114,7 +124,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           {/* Metrics */}
-          <div className="relative mt-6 grid grid-cols-3 gap-3">
+          <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <FileText className="h-3.5 w-3.5 text-[var(--wf-accent-hover)]" />
@@ -142,8 +152,48 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {totalWords.toLocaleString()}
               </div>
             </div>
+            <div className="rounded-xl border border-slate-800/90 bg-black/25 p-4">
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <Network className="h-3.5 w-3.5 text-cyan-400" />
+                Links
+              </div>
+              <div className="mt-1.5 text-2xl font-bold text-white">
+                {world.stats?.link_count ?? 0}
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* World Tools Launcher */}
+        <section>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            World Tools & Utilities
+          </h2>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {([
+              ['graph', 'World Graph', Network, 'Cytoscape + Time Slider'],
+              ['timelines', 'Timelines', Clock, 'Eras, Events & Calendar'],
+              ['maps', 'Maps', MapPin, 'Pins, Layers & Travel'],
+              ['trees', 'Relation Trees', GitBranch, 'Hierarchies & Variants'],
+              ['canvas', 'Canvas', Pencil, 'Notes, Tiles & Ink'],
+              ['table', 'Card Table', Table2, 'Spreadsheet View'],
+              ['wiki', 'Public Wiki', BookOpen, 'Themes & Spoiler Safe'],
+              ['utilities', 'Utilities Hub', Wrench, 'Story, Dict, Heraldry'],
+              ['diagnostics', 'Gaps & Daily Q', Activity, 'Health & Warnings'],
+            ] as [WorkspaceToolKind, string, React.FC<{ className?: string }>, string][]).map(([id, label, Icon, desc]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onOpenTool(id, label)}
+                className="flex flex-col items-start gap-1 rounded-xl border border-slate-800 bg-[#121824]/90 p-3.5 text-left transition hover:border-[var(--wf-accent)] hover:bg-[#171f2f]"
+              >
+                <Icon className="h-4 w-4 text-[var(--wf-accent-hover)]" />
+                <span className="mt-1 text-xs font-semibold text-white">{label}</span>
+                <span className="text-[11px] text-slate-500">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* Quick Create */}
         <section>

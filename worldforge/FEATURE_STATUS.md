@@ -1,61 +1,88 @@
-# WorldForge — Feature Status
+# WorldForge — Complete Feature Status (`v0.2.0`)
 
-This file tracks what is **actually implemented, tested, and verified** versus what remains planned for future phases. WorldForge does **not** claim full VVD feature parity.
+Honest status against the full requested checklist. WorldForge runs as a single-user app on Vercel Services (`frontend` Vite + `backend` FastAPI + SQLite). **No fake/dead buttons are included** — items requiring external paid cloud services, multiplayer sockets, or binary office parsers are clearly marked as **Not Built Yet**.
 
-## Phase 1 — Core Application
-
-| Feature | Status | Working Functionality | Known Bugs / Limitations | Tests Performed | Missing Functionality |
-|---|---|---|---|---|---|
-| Dark-themed application UI | Verified | Original dark obsidian-slate theme with frosted panels, 5 selectable accent colors, custom SVG favicon, dark toggle switches, font scaling (`sm`/`md`/`lg`), and comfortable/wide reading width. | Desktop-first layout; sidebar collapses cleanly via toggle, while split pane targets desktop widths. | `tsc --noEmit && vite build` passed; live Chrome QA verified zero 404/favicon console errors after fix. | Light theme toggle (not required for Phase 1). |
-| Responsive sidebar navigation | Verified | Collapsible (`Ctrl+B`) and drag-resizable sidebar with compact density toggle, nested folder tree, inline type filter, live explorer filter, viewport-aware flip-up row context menus, and quick-create button. | Sibling drag-reorder within the same folder not wired yet. | Live Chrome QA verified expand/collapse, menus, and bottom-row menu flip-up fix. | Keyboard arrow navigation through tree items. |
-| World dashboard | Verified | Displays world name, genre badge, description, live document/folder/word counts (`8 Documents`, `5 Folders`, `642 Total Words` on seeded **Helios Drift**), quick-create buttons, recently updated documents list, and type breakdown bars. | Word count counts `summary + content.body` (excludes title). | `pytest` stats verified; live Chrome QA verified initial counts & post-cleanup restoration. | Custom dashboard widget pinning. |
-| Universe / workspace creation & CRUD | Verified | Create, switch, edit info/accent, and delete worlds with confirmation dialog and cascading deletion of folders/documents. Demo universe **Helios Drift** seeded when DB is empty. | Single-user local mode (no accounts/auth). | `pytest` (`test_world_crud_and_cascade`); live Chrome QA verified world load & settings. | Multi-user auth, world export/import. |
-| Document & folder explorer | Verified | Nested folder creation (root & subfolder), inline rename, safe folder deletion (reparents children up one level so no documents are lost), cycle guard on folder moves, document create/duplicate/move/delete, drag-and-drop moves & "Move to folder" menu. | Manual drag-reordering of sibling sort order within the same folder is not wired yet. | `pytest` (`test_folder_nesting_cycle_guard_and_safe_delete`); live Chrome QA verified create, rename, move, safe folder delete, and doc delete. | Bulk multi-select actions, sibling drag-reorder, trash/archive restore. |
-| Search | Verified | `Ctrl+K` global search modal hitting `GET /api/worlds/{id}/search` across titles, summaries, body text, document types, and folder names, with type filter chips, title-first ranking, and highlighted context snippets. | Uses SQLite `ILIKE` matching (FTS5 planned for larger universes). | `pytest` + live Chrome QA (`astrolabe` matched 3 docs with snippets). | FTS5 fuzzy/phrase ranking and keyboard result navigation. |
-| Multiple workspace tabs | Verified | Open multiple tabs (`+ New Tab`, `Ctrl+T`), switch, close, drag-to-reorder tabs, auto-sync document title changes into tab labels, prune deleted documents automatically, persist per world in `localStorage`. | One `New Tab` reused if already open. | Live Chrome QA verified opening, switching, and full browser-refresh restoration. | Middle-click to close tab, pin tabs. |
-| Split-pane workspace | Verified | Side-by-side split view (`Ctrl+\` or toolbar button) with aligned primary/secondary header selector bars, draggable divider, persisted split ratio, and "Open in split pane" context action. | Limited to 2 panes (primary + secondary). | Live Chrome QA verified side-by-side editing, selector switching, and refresh persistence. | 3+ pane tiling, per-pane independent tab bars. |
-| Settings & preferences | Verified | Modal with `World Info` (dirty-aware Save + Danger Zone delete), `Appearance` (font scale, reading width, accent override, sidebar density switch), and `Preferences` (Phase 2 Entity Detection preview switch + shortcuts guide). Persisted to SQLite (`app_preferences`). | Entity Detection toggle stores preference only (detection engine ships in Phase 2). | `pytest` + live Chrome QA verified `15px -> 17px -> 15px` live font scaling & `PUT /api/preferences/ui_settings [200]`. | Export/import JSON backup UI. |
-| Persistent local storage & save indicator | Verified | FastAPI + SQLAlchemy + SQLite (`PRAGMA foreign_keys=ON`, `WAL`). Debounced auto-save (550ms) + blur save + `Ctrl+S` flush + explicit **Saved / Saving… / Unsaved / Error — Retry** badge per pane and in top bar. | Single-user local DB; no cross-window conflict resolution. | `pytest` + live Chrome QA MutationObserver verified `Unsaved -> Saving… -> Saved` and full hard-refresh persistence. | Version history / undo snapshots across sessions. |
+Legend:
+- **✅ Working** — implemented with real database persistence & tested
+- **🟡 Partial** — core workflow works; advanced sub-feature listed as missing
+- **❌ Not Built** — intentionally not faked in `v0.2.0`
 
 ---
 
-## Fixes Applied After Live Chrome QA
-1. **Sidebar bottom-row menu clipping (`Sidebar.tsx`):** Added viewport collision detection (`getBoundingClientRect`) so row `...` menus flip upward when near the bottom edge of the viewport.
-2. **Missing favicon 404 (`index.html`):** Added inline SVG brand favicon matching WorldForge's cube mark.
-3. **Split-pane vertical alignment (`App.tsx`):** Added a matching compact `h-9` selector header on the primary pane when split view is open so both document titles align horizontally.
-4. **Settings polish & search highlights (`SettingsModal.tsx`, `SearchModal.tsx`):** Replaced raw white native checkboxes with custom dark accessible toggle switches, tightened accent pill spacing, and highlighted matching search terms inside result snippets.
+## Workspace
+| Feature | Status | Details / Missing |
+|---|---|---|
+| World home dashboard (stats, recent, background, graph link) | ✅ Working | Live docs/folders/words/links stats, recent docs, tools launcher, ambient gradient background. |
+| Tabs, split screen, keyboard shortcuts | ✅ Working | Reorderable tabs, aligned 2-pane split view, `Ctrl+K/T/B/\/S`. |
+| Install as app (PWA manifest) | ✅ Working | `manifest.webmanifest` included with theme & icon. |
+| Clock & ambient radio | ✅ Working | Live clock + pure Web Audio gentle brown-noise ambient toggle (no copyrighted audio). |
+| Folders, drag & drop, sorting, search & filters | ✅ Working | Nested folders, safe delete reparenting, cycle guard, sort (`Manual/A–Z/Recent/Words`), type filter, `Ctrl+K` live search. |
+| Multi-select | ✅ Working | Sidebar checkboxes with bulk Move to Folder / Root. |
+| **Add:** Command bar (`Ctrl+K`) | ✅ Working | Live search across titles, summaries, aliases, tags, properties, body & folders. |
+| **Add:** Visible save status | ✅ Working | Explicit `Unsaved → Saving… → Saved / Error — Retry` badge. |
+| **Add:** Offline mode indicator | 🟡 Partial | Detects offline/online status cleanly (`navigator.onLine`); full IndexedDB offline sync queue not built yet. |
+| **Add:** Mobile quick capture | 🟡 Partial | Responsive collapsible sidebar & mobile layout; dedicated floating quick-capture sheet not built yet. |
 
-### Known Minor Non-Blocking Items
-- DevTools flags form inputs inside editors/modals without `id`/`name` or explicit `<label for>` attributes (cosmetic accessibility hint for a future polish pass).
-- React StrictMode intentionally double-invokes mount effects in Vite dev mode (not present in production build).
+## Cards & Types
+| Feature | Status | Details / Missing |
+|---|---|---|
+| Name, aliases, images with cropping, hide from wiki | ✅ Working | Inline image upload + zoom/pan crop sliders + `Hide from wiki` toggle. |
+| Text, choice, number, date, card-link properties | ✅ Working | Full CRUD custom properties per card; `Card Link` opens target card. |
+| TipTap rich-text body + extra sections + embedded tool blocks | ✅ Working | Real TipTap editor (bold/italic/strike/code/headings/lists/quotes/hr/undo/redo) + extra sections & Map/Timeline/Tree/Canvas embed launchers. |
+| Templates | ✅ Working | 4 built-in starter templates + "Save Current Card as Template" + apply. |
+| Guided templates & community templates | 🟡 Partial | Question-based Brainstorming creates cards; shared community template marketplace not built yet. |
+| 7 built-in types + custom types, subtypes & colors | ✅ Working | `Settings → Types & Colors`: add/edit/delete custom types, subtypes & hex colors. |
+| Mentions, entity detection & backlinks panel | ✅ Working | Live mention detection bar + Links & Backlinks drawer (outgoing, incoming, prose mentions, timeline & map refs). |
+| **Add:** Tags | ✅ Working | Tag chips per card, indexed by search. |
+| **Add:** Duplicate & contradiction warnings | ✅ Working | Real backend diagnostics detect duplicate titles/aliases and post-death relationship contradictions. |
+| **Add:** Optional genre presets | 🟡 Partial | Genre selector chips when creating worlds; genre-specific full starter kits not built yet. |
 
----
+## Visual Tools
+| Feature | Status | Details / Missing |
+|---|---|---|
+| Maps (upload image / procedural grid, pins, layers, 3D tilt, year filter, travel checker) | ✅ Working | Full SQLite persistence, layer toggles, CSS 3D tilt, linked card pins, travel-time calculator. Terrain brush painting **❌ Not Built**. |
+| Infinite canvas (notes, live card tiles, freehand ink) | ✅ Working | Drag sticky notes, double-click card tiles, freehand SVG ink draw & save. Shared live cursors **❌ Not Built** (needs WebSockets). |
+| Timelines, eras, custom calendar & calendar view | ✅ Working | Eras, events, cause-and-effect links, custom calendar months, Chronology + Calendar Grid views. |
+| Family & organization trees with variants | ✅ Working | Node/edge graph editor, card links, and `Fork Variant` support. |
+| World graph (Cytoscape.js) with filters, clusters, pin & time slider | ✅ Working | Interactive Force/Circle/Concentric/Grid graph, type filters, orphan filter, pin nodes, **World Time Slider**. |
+| **Add:** Relationships changing over time | ✅ Working | `since_year` / `until_year` on card links, filtered by the World Graph time slider. |
+| **Add:** Cause-and-effect chains | ✅ Working | `Caused by` event linkage on Timelines. |
+| **Add:** Travel-time checker | ✅ Working | Distance & days estimate across Foot / Solar Ferry / High-Speed Rail modes. |
 
-## Not Yet Implemented (Planned Phases 2–4)
+## Writing & Utilities
+| Feature | Status | Details / Missing |
+|---|---|---|
+| Story workspace | ✅ Working | Chapter/scene drafts persisted in SQLite (`Utilities → Story Studio`). |
+| Notes | ✅ Working | `Note` document type in main workspace. |
+| Dialogue writer | ✅ Working | Speaker-linked dialogue records (`Utilities → Dialogue`). |
+| Dictionary for invented languages | ✅ Working | Word, pronunciation, POS, meaning (`Utilities → Dictionary`). |
+| Card-backed tables | ✅ Working | Inline-editable spreadsheet grid synced straight back to real Cards (`Tools → Card Table`). |
+| To-do lists | ✅ Working | Checkable prioritized tasks (`Utilities → To-Do`). |
+| Question-based brainstorming | ✅ Working | Prompts that turn answers into Lore cards on Enter (`Utilities → Brainstorm`). |
+| Coat-of-arms designer | ✅ Working | Live SVG heraldry builder saved to Media Library (`Utilities → Coat of Arms`). |
+| Embeds / media links | ✅ Working | Store YouTube/Spotify/Apple Music/3D/web links (`Utilities → Embeds / Links`). |
+| **Add:** Plot-thread tracker, Who-knows-what tracker, Retcon log | ✅ Working | Full SQLite CRUD in `Utilities Hub`. |
+| **Add:** Name generator | ✅ Working | Procedural person/place generator with 1-click `+ Create Card`. |
+| **Add:** In-world letters / newspapers | ✅ Working | Parchment serif styled documents (`Utilities → Letters / Press`). |
+| Spreadsheets (formulas), Voice memos, File viewer, Tabletop RPG sheets, Magic rule builder | ❌ Not Built | Planned for future release (no stubs added). |
 
-### Phase 2 — World Database
-- TipTap rich-text block editor replacing plain textarea
-- Dedicated typed card schemas (Character, Location, Faction, Item, Event, Lore, Ecology)
-- Custom entity types & subtypes
-- Custom properties (`Text`, `Select`, `Number`, `Date`, `Reference`)
-- Aliases, portrait/banner images, reusable templates
-- Typed references between cards & automatic bidirectional backlinks
-- Live entity detection & mention linking
+## Publishing, Teamwork & Data
+| Feature | Status | Details / Missing |
+|---|---|---|
+| Public wiki preview (themes, device previews, player view, spoiler gate) | ✅ Working | Midnight/Parchment/Verdant themes, Desktop/Tablet/Phone switcher, `Hide from wiki` Player View, Spoiler Year gate. Custom DNS domain **❌ Not Built**. |
+| Comments | ✅ Working | Per-document comment threads with Resolve/Reopen/Delete. |
+| Version history | ✅ Working | Save snapshots, browse word counts, 1-click Restore (with automatic safety backup). |
+| Archive for restoring deleted items | ✅ Working | Soft delete → Archive with Restore and Delete Forever. |
+| Export as ZIP (text + JSON backup) | ✅ Working | Real downloadable `.zip` (`world.json` + Markdown YAML frontmatter files). |
+| Imports (`.md`/Obsidian, `.txt`, `.json`) with **Import Preview** | ✅ Working | Live duplicate preview before committing. Binary `.docx`/Scrivener/World Anvil API parsers **❌ Not Built**. |
+| Media library | 🟡 Partial | URL/heraldry asset library works; stock art gallery & browser clipper **❌ Not Built**. |
+| Creator community, monetization, invites/RBAC roles, reader theories, co-writer suggestions | ❌ Not Built | Requires multi-user cloud auth + payment infrastructure (protected via Vercel SSO today). |
 
-### Phase 3 — World Tools
-- Relationship trees
-- Interactive world graph (Cytoscape.js)
-- Timelines
-- Interactive maps with markers and layers (Leaflet)
-- Infinite canvas
-- Card-backed tables
-- Wiki page generator & preview
-
-### Phase 4 — Additional Tools
-- Story-writing workspace
-- Dialogue / conversation editor
-- Dictionary / glossary
-- Asset library
-- Calendar
-- To-do list
-- File viewer
+## Settings & Growth
+| Feature | Status | Details / Missing |
+|---|---|---|
+| World details, themes, accents, interface size | ✅ Working | Persisted to SQLite (`app_preferences`). |
+| Accessibility reading fonts & performance mode | ✅ Working | Standard / Wide Readable / Monospace modes + Performance Mode toggle (disables blurs). |
+| Guided starter paths & shortcuts help | ✅ Working | Inside Diagnostics & Settings → Preferences. |
+| **Add:** Daily world question & "Gaps in your world" dashboard | ✅ Working | Live backend diagnostics (`Tools → Gaps & Daily Question`). |
+| Tool marketplace, developer workshop, paid plans, automatic scheduled cloud backups | ❌ Not Built | Out of scope for single-user Vercel beta (manual `.zip` export available anytime). |

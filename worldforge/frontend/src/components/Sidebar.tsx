@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   DOC_TYPE_META,
+  getTypeMeta,
   type DocType,
   type Folder,
   type WorldDocument,
@@ -82,6 +83,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [filterText, setFilterText] = useState('');
   const [typeFilter, setTypeFilter] = useState<DocType | 'all'>('all');
+  const [sortBy, setSortBy] = useState<'manual' | 'title' | 'updated' | 'words'>('manual');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [creatingFolderParent, setCreatingFolderParent] = useState<string | null | undefined>(
     undefined
@@ -162,8 +165,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       arr.push(d);
       map.set(key, arr);
     }
+    for (const arr of map.values()) {
+      if (sortBy === 'title') arr.sort((a, b) => a.title.localeCompare(b.title));
+      else if (sortBy === 'updated') arr.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+      else if (sortBy === 'words') arr.sort((a, b) => (b.word_count || 0) - (a.word_count || 0));
+    }
     return map;
-  }, [documents, filterText, typeFilter]);
+  }, [documents, filterText, typeFilter, sortBy]);
 
   const isFiltering = filterText.trim().length > 0 || typeFilter !== 'all';
 
@@ -237,10 +245,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
               : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
           }`}
         >
+          <input
+            type="checkbox"
+            checked={selectedIds.includes(doc.id)}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) =>
+              setSelectedIds((prev) =>
+                e.target.checked ? [...prev, doc.id] : prev.filter((id) => id !== doc.id)
+              )
+            }
+            aria-label={`Select ${doc.title}`}
+            className="hidden h-3 w-3 shrink-0 accent-[var(--wf-accent)] group-hover:block checked:block"
+          />
           <FileText className="h-3.5 w-3.5 shrink-0 opacity-70" />
           <span className="min-w-0 flex-1 truncate font-medium">{doc.title}</span>
           <span
-            className={`hidden shrink-0 rounded px-1 py-0.2 text-[9px] font-medium uppercase opacity-75 group-hover:hidden xl:inline ${meta.badgeClass}`}
+            className={`hidden shrink-0 rounded px-1 py-0.2 text-[9px] font-medium uppercase opacity-75 group-hover:hidden xl:inline ${getTypeMeta(doc.doc_type).badgeClass}`}
           >
             {meta.label.slice(0, 4)}
           </span>
@@ -560,7 +580,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as DocType | 'all')}
             aria-label="Filter by document type"
-            className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-[#0d121c] px-2 py-1 text-[11px] text-slate-300 outline-none focus:border-[var(--wf-accent)]"
+            className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-[#0d121c] px-1.5 py-1 text-[11px] text-slate-300 outline-none focus:border-[var(--wf-accent)]"
           >
             <option value="all">All types</option>
             {CREATE_DOC_TYPES.map((t) => (
@@ -568,6 +588,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {DOC_TYPE_META[t].label}
               </option>
             ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            aria-label="Sort documents"
+            className="rounded-lg border border-slate-800 bg-[#0d121c] px-1.5 py-1 text-[11px] text-slate-300 outline-none"
+          >
+            <option value="manual">Manual</option>
+            <option value="title">A–Z</option>
+            <option value="updated">Recent</option>
+            <option value="words">Words</option>
           </select>
 
           <button
@@ -642,6 +674,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Bulk selection bar */}
+      {selectedIds.length > 0 && (
+        <div className="flex items-center justify-between gap-1 border-t border-slate-800 bg-[#141a26] px-2.5 py-1.5 text-[11px]">
+          <span className="font-medium text-white">{selectedIds.length} selected</span>
+          <div className="flex items-center gap-1">
+            <select
+              defaultValue=""
+              onChange={async (e) => {
+                const target = e.target.value;
+                if (!target) return;
+                for (const id of selectedIds) {
+                  await onMoveDocument(id, target === '__root__' ? null : target);
+                }
+                setSelectedIds([]);
+              }}
+              className="rounded border border-slate-700 bg-[#0b1019] px-1 py-0.5 text-[10px] text-slate-200"
+            >
+              <option value="">Move…</option>
+              <option value="__root__">Root</option>
+              {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+            <button type="button" onClick={() => setSelectedIds([])} className="text-slate-400 hover:text-white">×</button>
+          </div>
+        </div>
+      )}
 
       {/* Bottom quick-create */}
       <div className="relative border-t border-slate-800/80 p-2.5">

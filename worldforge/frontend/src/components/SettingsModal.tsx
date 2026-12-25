@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Palette, Settings, Trash2, X, Globe } from 'lucide-react';
+import { Palette, Plus, Settings, Shapes, Trash2, X, Globe } from 'lucide-react';
+import { api } from '../api/client';
 import {
   ACCENT_OPTIONS,
   type AccentColor,
+  type EntityType,
   type UiSettings,
   type World,
 } from '../types';
@@ -10,6 +12,7 @@ import {
 interface SettingsModalProps {
   open: boolean;
   world: World | null;
+  entityTypes: EntityType[];
   uiSettings: UiSettings;
   onClose: () => void;
   onSaveWorld: (payload: {
@@ -19,18 +22,21 @@ interface SettingsModalProps {
     accent_color: AccentColor;
   }) => Promise<void>;
   onUpdateUiSettings: (partial: Partial<UiSettings>) => Promise<void>;
+  onTypesChanged: () => Promise<void>;
   onRequestDeleteWorld: () => void;
 }
 
-type TabKey = 'world' | 'appearance' | 'preferences';
+type TabKey = 'world' | 'types' | 'appearance' | 'preferences';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   world,
+  entityTypes,
   uiSettings,
   onClose,
   onSaveWorld,
   onUpdateUiSettings,
+  onTypesChanged,
   onRequestDeleteWorld,
 }) => {
   const [tab, setTab] = useState<TabKey>('world');
@@ -41,6 +47,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
+  const [newTypeLabel, setNewTypeLabel] = useState('');
+  const [newTypeColor, setNewTypeColor] = useState('#a855f7');
+  const [newSubtypeMap, setNewSubtypeMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!open) return;
@@ -129,6 +138,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 World Info
               </button>
             )}
+            {world && (
+              <button
+                type="button"
+                onClick={() => setTab('types')}
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
+                  tab === 'types'
+                    ? 'bg-[var(--wf-accent-soft)] text-white'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                }`}
+              >
+                <Shapes className="h-4 w-4" />
+                Types & Colors
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setTab('appearance')}
@@ -167,9 +190,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h2 className="text-base font-semibold text-slate-100">
               {tab === 'world'
                 ? 'World Info'
-                : tab === 'appearance'
-                  ? 'Appearance'
-                  : 'Preferences'}
+                : tab === 'types'
+                  ? 'Custom Types, Subtypes & Colors'
+                  : tab === 'appearance'
+                    ? 'Appearance'
+                    : 'Preferences'}
             </h2>
             <button
               type="button"
@@ -297,6 +322,104 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
+            {tab === 'types' && world && (
+              <div className="space-y-4 text-xs">
+                <div className="flex gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+                  <input
+                    type="text"
+                    value={newTypeLabel}
+                    onChange={(e) => setNewTypeLabel(e.target.value)}
+                    placeholder="New custom type (e.g. Spell, Star System)…"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#0b1019] px-3 py-1.5 text-white outline-none focus:border-[var(--wf-accent)]"
+                  />
+                  <input
+                    type="color"
+                    value={newTypeColor}
+                    onChange={(e) => setNewTypeColor(e.target.value)}
+                    className="h-8 w-10 rounded bg-transparent"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!newTypeLabel.trim()) return;
+                      await api.createType(world.id, { label: newTypeLabel.trim(), color: newTypeColor });
+                      setNewTypeLabel('');
+                      await onTypesChanged();
+                    }}
+                    className="flex items-center gap-1 rounded-lg bg-[var(--wf-accent)] px-3 py-1.5 font-medium text-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {entityTypes.map((et) => (
+                    <div key={et.id} className="rounded-xl border border-slate-800 bg-[#101622] p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={et.color}
+                            onChange={async (e) => {
+                              await api.updateType(et.id, { color: e.target.value });
+                              await onTypesChanged();
+                            }}
+                            className="h-5 w-6 rounded bg-transparent"
+                          />
+                          <span className="font-semibold text-white">{et.label}</span>
+                          {et.is_builtin && <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] uppercase text-slate-400">Built-in</span>}
+                        </div>
+                        {!et.is_builtin && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.deleteType(et.id);
+                              await onTypesChanged();
+                            }}
+                            className="text-slate-500 hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {et.subtypes.map((st) => (
+                          <span key={st} className="flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-200">
+                            {st}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await api.updateType(et.id, { subtypes: et.subtypes.filter((x) => x !== st) });
+                                await onTypesChanged();
+                              }}
+                              className="text-slate-400 hover:text-white"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                        <input
+                          type="text"
+                          value={newSubtypeMap[et.id] ?? ''}
+                          onChange={(e) => setNewSubtypeMap((m) => ({ ...m, [et.id]: e.target.value }))}
+                          onKeyDown={async (e) => {
+                            if (e.key === 'Enter' && (newSubtypeMap[et.id] ?? '').trim()) {
+                              e.preventDefault();
+                              await api.updateType(et.id, { subtypes: [...et.subtypes, newSubtypeMap[et.id].trim()] });
+                              setNewSubtypeMap((m) => ({ ...m, [et.id]: '' }));
+                              await onTypesChanged();
+                            }
+                          }}
+                          placeholder="+ subtype"
+                          className="w-20 bg-transparent text-[10px] text-slate-300 placeholder-slate-600 outline-none"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {tab === 'appearance' && (
               <div className="space-y-6">
                 <div>
@@ -409,6 +532,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span
                       className={`absolute left-0.5 top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
                         uiSettings.sidebar_compact ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-slate-300">
+                    Accessibility Reading Font
+                  </label>
+                  <div className="flex gap-2">
+                    {([['default', 'Standard'], ['readable', 'Wide Readable'], ['mono', 'Monospace']] as const).map(([m, lbl]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onUpdateUiSettings({ accessibility_font: m })}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                          (uiSettings.accessibility_font ?? 'default') === m
+                            ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)] text-white'
+                            : 'border-slate-700 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                  <div>
+                    <div className="text-sm font-medium text-slate-200">
+                      Performance Mode
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      Disable backdrop blurs for faster rendering on low-power devices.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(uiSettings.performance_mode)}
+                    aria-label="Performance Mode"
+                    onClick={() =>
+                      onUpdateUiSettings({ performance_mode: !uiSettings.performance_mode })
+                    }
+                    className={`relative h-6 w-11 shrink-0 rounded-full border transition ${
+                      uiSettings.performance_mode
+                        ? 'border-[var(--wf-accent)] bg-[var(--wf-accent)]'
+                        : 'border-slate-600 bg-slate-800'
+                    }`}
+                  >
+                    <span
+                      className={`absolute left-0.5 top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
+                        uiSettings.performance_mode ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>

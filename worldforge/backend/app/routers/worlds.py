@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Document, Folder, World
+from app.models import CardLink, Document, Folder, World
+from app.routers.entity_types import seed_world_types
+from app.routers.links import seed_world_templates
 from app.schemas import WorldCreate, WorldOut, WorldStats, WorldUpdate, safe_json_loads
 
 router = APIRouter(prefix="/api/worlds", tags=["worlds"])
@@ -14,15 +16,24 @@ router = APIRouter(prefix="/api/worlds", tags=["worlds"])
 def serialize_world(world: World, db: Session, include_stats: bool = True) -> WorldOut:
     stats = None
     if include_stats:
-        docs = db.query(Document.doc_type, Document.word_count).filter(Document.world_id == world.id).all()
+        docs = (
+            db.query(Document.doc_type, Document.word_count, Document.archived_at)
+            .filter(Document.world_id == world.id)
+            .all()
+        )
+        active = [r for r in docs if r.archived_at is None]
+        archived_count = len(docs) - len(active)
         folder_count = db.query(Folder.id).filter(Folder.world_id == world.id).count()
-        type_counts = dict(Counter(row.doc_type for row in docs))
-        total_words = sum(row.word_count or 0 for row in docs)
+        link_count = db.query(CardLink.id).filter(CardLink.world_id == world.id).count()
+        type_counts = dict(Counter(row.doc_type for row in active))
+        total_words = sum(row.word_count or 0 for row in active)
         stats = WorldStats(
-            document_count=len(docs),
+            document_count=len(active),
             folder_count=folder_count,
             total_words=total_words,
             type_counts=type_counts,
+            link_count=link_count,
+            archived_count=archived_count,
         )
     return WorldOut(
         id=world.id,
@@ -55,6 +66,8 @@ def create_world(payload: WorldCreate, db: Session = Depends(get_db)):
     db.add(world)
     db.commit()
     db.refresh(world)
+    seed_world_types(world.id, db)
+    seed_world_templates(world.id, db)
     return serialize_world(world, db)
 
 

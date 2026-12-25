@@ -4,17 +4,25 @@ import { api } from './api/client';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { Dashboard } from './components/Dashboard';
 import { DocumentPane } from './components/DocumentPane';
+import { MapsView } from './components/MapsView';
 import { NewTabView } from './components/NewTabView';
 import { SearchModal } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
+import { TablesView, WikiView } from './components/TableAndWikiView';
+import { TimelinesView } from './components/TimelinesView';
 import { ToastContainer } from './components/ToastContainer';
 import { TopBar } from './components/TopBar';
+import { InfiniteCanvasView, RelationshipTreesView } from './components/TreesAndCanvasView';
+import { UtilitiesView } from './components/UtilitiesView';
+import { WorldGraphView } from './components/WorldGraphView';
 import { WorldModal } from './components/WorldModal';
+import { ArchiveView, DiagnosticsView, ImportExportView } from './components/WorkspaceOpsViews';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import type {
   AccentColor,
   DocType,
+  EntityType,
   Folder,
   SaveStatus,
   UiSettings,
@@ -43,6 +51,7 @@ export default function App() {
     pruneMissingDocs,
     openDocumentTab,
     openDashboardTab,
+    openToolTab,
     openNewTab,
     setActiveTab,
     closeTab,
@@ -60,6 +69,7 @@ export default function App() {
   const [worlds, setWorlds] = useState<World[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [documents, setDocuments] = useState<WorldDocument[]>([]);
+  const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [bootLoading, setBootLoading] = useState(true);
   const [bootError, setBootError] = useState('');
 
@@ -67,7 +77,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldModalOpen, setWorldModalOpen] = useState(false);
 
-  const [deleteTargetDoc, setDeleteTargetDoc] = useState<WorldDocument | null>(null);
+  const [archiveTargetDoc, setArchiveTargetDoc] = useState<WorldDocument | null>(null);
   const [deleteTargetFolder, setDeleteTargetFolder] = useState<Folder | null>(null);
   const [deleteWorldConfirm, setDeleteWorldConfirm] = useState(false);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -88,9 +98,7 @@ export default function App() {
     uiSettings.accent_override ?? (activeWorld?.accent_color as AccentColor) ?? 'indigo';
 
   const layout = activeWorldId ? layouts[activeWorldId] : undefined;
-  const tabs: WorkspaceTab[] = layout?.tabs ?? [
-    { id: 'dashboard', kind: 'dashboard', title: 'Dashboard' },
-  ];
+  const tabs: WorkspaceTab[] = layout?.tabs ?? [{ id: 'dashboard', kind: 'dashboard', title: 'Dashboard' }];
   const activeTabId = layout?.activeTabId ?? 'dashboard';
   const splitOpen = layout?.splitOpen ?? false;
   const secondaryTabId = layout?.secondaryTabId ?? null;
@@ -98,16 +106,10 @@ export default function App() {
   const expandedFolders = layout?.expandedFolders ?? [];
 
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
-  const secondaryTab = secondaryTabId
-    ? tabs.find((t) => t.id === secondaryTabId) ?? null
-    : null;
+  const secondaryTab = secondaryTabId ? tabs.find((t) => t.id === secondaryTabId) ?? null : null;
 
-  const docsById = useMemo(
-    () => new Map(documents.map((d) => [d.id, d])),
-    [documents]
-  );
+  const docsById = useMemo(() => new Map(documents.map((d) => [d.id, d])), [documents]);
 
-  // Derive top-bar save badge from open document tabs
   const globalSaveStatus: SaveStatus | null = useMemo(() => {
     const openDocIds: string[] = [];
     if (activeTab?.kind === 'document') openDocIds.push(activeTab.docId);
@@ -120,31 +122,30 @@ export default function App() {
     return 'saved';
   }, [activeTab, secondaryTab, splitOpen, saveStatuses]);
 
-  // Apply accent & font scale on root element
+  // Apply theme, accessibility font & performance mode
   useEffect(() => {
     document.documentElement.dataset.accent = effectiveAccent;
     document.documentElement.dataset.fontScale = uiSettings.font_scale;
-  }, [effectiveAccent, uiSettings.font_scale]);
+    document.documentElement.dataset.fontMode = uiSettings.accessibility_font ?? 'default';
+    document.documentElement.dataset.perf = uiSettings.performance_mode ? 'true' : 'false';
+  }, [effectiveAccent, uiSettings.font_scale, uiSettings.accessibility_font, uiSettings.performance_mode]);
 
   const loadWorldData = useCallback(
     async (worldId: string) => {
       try {
-        const [fList, dList] = await Promise.all([
+        const [fList, dList, tList] = await Promise.all([
           api.listFolders(worldId),
           api.listDocuments(worldId),
+          api.listTypes(worldId),
         ]);
         setFolders(fList);
         setDocuments(dList);
-        const topLevelFolderIds = fList
-          .filter((f) => f.parent_folder_id === null)
-          .map((f) => f.id);
+        setEntityTypes(tList);
+        const topLevelFolderIds = fList.filter((f) => f.parent_folder_id === null).map((f) => f.id);
         ensureWorldLayout(worldId, topLevelFolderIds);
         pruneMissingDocs(worldId, new Set(dList.map((d) => d.id)));
       } catch (err) {
-        pushToast(
-          'error',
-          err instanceof Error ? err.message : 'Failed to load workspace data.'
-        );
+        pushToast('error', err instanceof Error ? err.message : 'Failed to load workspace data.');
       }
     },
     [ensureWorldLayout, pruneMissingDocs, pushToast]
@@ -169,6 +170,8 @@ export default function App() {
             sidebar_compact: Boolean(remote.sidebar_compact),
             accent_override: remote.accent_override ?? null,
             entity_detection_preview: remote.entity_detection_preview ?? true,
+            performance_mode: Boolean(remote.performance_mode),
+            accessibility_font: remote.accessibility_font ?? 'default',
           });
         }
       }
@@ -182,13 +185,10 @@ export default function App() {
         setActiveWorldId(null);
         setFolders([]);
         setDocuments([]);
+        setEntityTypes([]);
       }
     } catch (err) {
-      setBootError(
-        err instanceof Error
-          ? err.message
-          : 'Could not reach the WorldForge backend API.'
-      );
+      setBootError(err instanceof Error ? err.message : 'Could not reach the WorldForge backend API.');
     } finally {
       setBootLoading(false);
     }
@@ -198,12 +198,10 @@ export default function App() {
     void bootstrap();
   }, [bootstrap]);
 
-  // Global keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
-
       const key = e.key.toLowerCase();
       if (key === 'k' && activeWorldId) {
         e.preventDefault();
@@ -234,32 +232,17 @@ export default function App() {
     await loadWorldData(worldId);
   };
 
-  const refreshWorldList = async () => {
-    const list = await api.listWorlds();
-    setWorlds(list);
-  };
+  const refreshWorldList = async () => setWorlds(await api.listWorlds());
 
-  const handleCreateWorld = async (payload: {
-    name: string;
-    description: string;
-    genre: string;
-    accent_color: AccentColor;
-  }) => {
+  const handleCreateWorld = async (payload: { name: string; description: string; genre: string; accent_color: AccentColor }) => {
     const created = await api.createWorld(payload);
     setWorlds((prev) => [created, ...prev]);
     setActiveWorldId(created.id);
-    setFolders([]);
-    setDocuments([]);
-    ensureWorldLayout(created.id, []);
+    await loadWorldData(created.id);
     pushToast('success', `Created world “${created.name}”.`);
   };
 
-  const handleSaveWorldInfo = async (payload: {
-    name: string;
-    description: string;
-    genre: string;
-    accent_color: AccentColor;
-  }) => {
+  const handleSaveWorldInfo = async (payload: { name: string; description: string; genre: string; accent_color: AccentColor }) => {
     if (!activeWorld) return;
     const updated = await api.updateWorld(activeWorld.id, payload);
     setWorlds((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
@@ -300,17 +283,11 @@ export default function App() {
     try {
       await api.setUiSettings(next);
     } catch (err) {
-      pushToast(
-        'error',
-        err instanceof Error ? err.message : 'Failed to persist UI preference.'
-      );
+      pushToast('error', err instanceof Error ? err.message : 'Failed to persist UI preference.');
     }
   };
 
-  const handleCreateDocument = async (
-    docType: DocType,
-    folderId: string | null = null
-  ) => {
+  const handleCreateDocument = async (docType: DocType, folderId: string | null = null) => {
     if (!activeWorldId) return;
     try {
       const label = docType.charAt(0).toUpperCase() + docType.slice(1);
@@ -359,28 +336,26 @@ export default function App() {
         move_to_root: folderId === null,
       });
       setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
-      if (activeWorldId && folderId) {
-        setFolderExpanded(activeWorldId, folderId, true);
-      }
+      if (activeWorldId && folderId) setFolderExpanded(activeWorldId, folderId, true);
       pushToast('success', folderId ? 'Moved document to folder.' : 'Moved document to root.');
     } catch (err) {
       pushToast('error', err instanceof Error ? err.message : 'Failed to move document.');
     }
   };
 
-  const handleDeleteDocumentConfirm = async () => {
-    if (!deleteTargetDoc || !activeWorldId) return;
+  const handleArchiveDocumentConfirm = async () => {
+    if (!archiveTargetDoc || !activeWorldId) return;
     setConfirmBusy(true);
     try {
-      await api.deleteDocument(deleteTargetDoc.id);
-      setDocuments((prev) => prev.filter((d) => d.id !== deleteTargetDoc.id));
-      removeDocumentTabs(activeWorldId, deleteTargetDoc.id);
-      flushMapRef.current.delete(deleteTargetDoc.id);
-      pushToast('info', `Deleted “${deleteTargetDoc.title}”.`);
-      setDeleteTargetDoc(null);
+      await api.archiveDocument(archiveTargetDoc.id);
+      setDocuments((prev) => prev.filter((d) => d.id !== archiveTargetDoc.id));
+      removeDocumentTabs(activeWorldId, archiveTargetDoc.id);
+      flushMapRef.current.delete(archiveTargetDoc.id);
+      pushToast('info', `Moved “${archiveTargetDoc.title}” to Archive.`);
+      setArchiveTargetDoc(null);
       void refreshWorldList();
     } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Failed to delete document.');
+      pushToast('error', err instanceof Error ? err.message : 'Failed to archive document.');
     } finally {
       setConfirmBusy(false);
     }
@@ -389,10 +364,7 @@ export default function App() {
   const handleCreateFolder = async (name: string, parentFolderId: string | null = null) => {
     if (!activeWorldId) return;
     try {
-      const created = await api.createFolder(activeWorldId, {
-        name,
-        parent_folder_id: parentFolderId,
-      });
+      const created = await api.createFolder(activeWorldId, { name, parent_folder_id: parentFolderId });
       setFolders((prev) => [...prev, created]);
       setFolderExpanded(activeWorldId, created.id, true);
       if (parentFolderId) setFolderExpanded(activeWorldId, parentFolderId, true);
@@ -419,9 +391,7 @@ export default function App() {
         move_to_root: parentFolderId === null,
       });
       setFolders((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-      if (activeWorldId && parentFolderId) {
-        setFolderExpanded(activeWorldId, parentFolderId, true);
-      }
+      if (activeWorldId && parentFolderId) setFolderExpanded(activeWorldId, parentFolderId, true);
       pushToast('success', parentFolderId ? 'Folder moved.' : 'Folder moved to root.');
     } catch (err) {
       pushToast('error', err instanceof Error ? err.message : 'Cannot move folder there.');
@@ -456,10 +426,7 @@ export default function App() {
     if (!activeWorldId || !splitContainerRef.current) return;
     e.preventDefault();
     const rect = splitContainerRef.current.getBoundingClientRect();
-    const onMove = (ev: MouseEvent) => {
-      const ratio = (ev.clientX - rect.left) / rect.width;
-      setSplitRatio(activeWorldId, ratio);
-    };
+    const onMove = (ev: MouseEvent) => setSplitRatio(activeWorldId, (ev.clientX - rect.left) / rect.width);
     const onUp = () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
@@ -478,11 +445,9 @@ export default function App() {
           folders={folders}
           documents={documents}
           onCreateDocument={(t) => void handleCreateDocument(t, null)}
-          onCreateFolder={() => {
-            const name = 'New Folder';
-            void handleCreateFolder(name, null);
-          }}
+          onCreateFolder={() => void handleCreateFolder('New Folder', null)}
           onOpenDocument={(doc) => openDocumentTab(activeWorldId, doc.id, doc.title)}
+          onOpenTool={(tool, title) => openToolTab(activeWorldId, tool, title)}
           onOpenSearch={() => setSearchOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
@@ -502,6 +467,45 @@ export default function App() {
       );
     }
 
+    if (tab.kind === 'tool') {
+      switch (tab.tool) {
+        case 'graph':
+          return <WorldGraphView worldId={activeWorldId} entityTypes={entityTypes} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'timelines':
+          return <TimelinesView worldId={activeWorldId} documents={documents} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'maps':
+          return <MapsView worldId={activeWorldId} documents={documents} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'trees':
+          return <RelationshipTreesView worldId={activeWorldId} documents={documents} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'canvas':
+          return <InfiniteCanvasView worldId={activeWorldId} documents={documents} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'table':
+          return <TablesView documents={documents} onUpdated={handleDocumentSaved} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'wiki':
+          return <WikiView world={activeWorld} documents={documents} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'utilities':
+          return (
+            <UtilitiesView
+              worldId={activeWorldId}
+              documents={documents}
+              onNotify={(m) => pushToast('success', m)}
+              onCreateCardFromUtility={async (title, docType, body) => {
+                const created = await api.createDocument(activeWorldId, { title, doc_type: docType, content: { body } });
+                setDocuments((prev) => [created, ...prev]);
+                openDocumentTab(activeWorldId, created.id, created.title);
+                pushToast('success', `Created “${created.title}”.`);
+              }}
+            />
+          );
+        case 'archive':
+          return <ArchiveView worldId={activeWorldId} onRestored={() => loadWorldData(activeWorldId)} onNotify={(m) => pushToast('success', m)} />;
+        case 'diagnostics':
+          return <DiagnosticsView worldId={activeWorldId} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
+        case 'import_export':
+          return <ImportExportView worldId={activeWorldId} onImported={() => loadWorldData(activeWorldId)} onNotify={(m) => pushToast('success', m)} />;
+      }
+    }
+
     const doc = docsById.get(tab.docId);
     if (!doc) {
       return (
@@ -514,13 +518,19 @@ export default function App() {
     return (
       <DocumentPane
         doc={doc}
+        allDocs={documents}
         folders={folders}
+        entityTypes={entityTypes}
         editorWidth={uiSettings.editor_width}
+        entityDetectionEnabled={uiSettings.entity_detection_preview}
         onDocumentSaved={handleDocumentSaved}
         onStatusChange={setSaveStatus}
         onDuplicate={(id) => void handleDuplicateDocument(id)}
-        onRequestDelete={setDeleteTargetDoc}
+        onRequestArchive={setArchiveTargetDoc}
+        onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)}
+        onOpenTool={(tool, t) => openToolTab(activeWorldId, tool, t)}
         onError={(m) => pushToast('error', m)}
+        onNotify={(m) => pushToast('success', m)}
         registerFlush={registerFlush}
       />
     );
@@ -584,6 +594,7 @@ export default function App() {
         onSelectTab={(tabId) => activeWorldId && setActiveTab(activeWorldId, tabId, 'primary')}
         onCloseTab={(tabId) => activeWorldId && closeTab(activeWorldId, tabId)}
         onNewTab={() => activeWorldId && openNewTab(activeWorldId)}
+        onOpenTool={(tool, title) => activeWorldId && openToolTab(activeWorldId, tool, title)}
         onReorderTabs={(from, to) => activeWorldId && reorderTabs(activeWorldId, from, to)}
         onToggleSplit={() => activeWorldId && toggleSplitPane(activeWorldId)}
         onOpenSearch={() => setSearchOpen(true)}
@@ -597,15 +608,14 @@ export default function App() {
           </div>
           <h1 className="mt-4 text-2xl font-bold text-white">Welcome to WorldForge</h1>
           <p className="mt-1.5 max-w-md text-sm text-slate-400">
-            No worlds exist yet. Create your first universe workspace to start organizing lore, characters, locations, and notes.
+            No worlds exist yet. Create your first universe workspace to start building.
           </p>
           <button
             type="button"
             onClick={() => setWorldModalOpen(true)}
             className="mt-6 flex items-center gap-2 rounded-lg bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--wf-accent-hover)]"
           >
-            <Plus className="h-4 w-4" />
-            Create Your First World
+            <Plus className="h-4 w-4" /> Create Your First World
           </button>
         </div>
       ) : (
@@ -617,70 +627,46 @@ export default function App() {
               folders={folders}
               documents={documents}
               expandedFolders={expandedFolders}
-              activeDocId={
-                activeTab?.kind === 'document' ? activeTab.docId : null
-              }
+              activeDocId={activeTab?.kind === 'document' ? activeTab.docId : null}
               dashboardActive={activeTab?.kind === 'dashboard'}
               onResize={setSidebarWidth}
               onOpenDashboard={() => openDashboardTab(activeWorld.id)}
-              onOpenDocument={(doc, pane) =>
-                openDocumentTab(activeWorld.id, doc.id, doc.title, pane)
-              }
-              onCreateDocument={(type, folderId) =>
-                void handleCreateDocument(type, folderId)
-              }
+              onOpenDocument={(doc, pane) => openDocumentTab(activeWorld.id, doc.id, doc.title, pane)}
+              onCreateDocument={(type, folderId) => void handleCreateDocument(type, folderId)}
               onCreateFolder={handleCreateFolder}
               onRenameFolder={handleRenameFolder}
               onMoveFolder={handleMoveFolder}
               onRequestDeleteFolder={setDeleteTargetFolder}
               onMoveDocument={handleMoveDocument}
               onDuplicateDocument={handleDuplicateDocument}
-              onRequestDeleteDocument={setDeleteTargetDoc}
+              onRequestDeleteDocument={setArchiveTargetDoc}
               onToggleFolder={(id) => toggleFolderExpanded(activeWorld.id, id)}
               onOpenSearch={() => setSearchOpen(true)}
             />
           )}
 
-          {/* Split-pane workspace */}
-          <main
-            ref={splitContainerRef}
-            className="flex min-w-0 flex-1 overflow-hidden"
-          >
+          <main ref={splitContainerRef} className="flex min-w-0 flex-1 overflow-hidden">
             <section
               style={splitOpen ? { width: `${splitRatio * 100}%` } : undefined}
               onMouseDown={() => setFocusedPane('primary')}
-              className={`flex min-w-0 flex-col overflow-hidden ${
-                splitOpen ? 'shrink-0' : 'flex-1'
-              } ${
-                splitOpen && focusedPane === 'primary'
-                  ? 'ring-1 ring-inset ring-[var(--wf-accent-ring)]'
-                  : ''
+              className={`flex min-w-0 flex-col overflow-hidden ${splitOpen ? 'shrink-0' : 'flex-1'} ${
+                splitOpen && focusedPane === 'primary' ? 'ring-1 ring-inset ring-[var(--wf-accent-ring)]' : ''
               }`}
             >
               {splitOpen && (
                 <div className="flex h-9 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0e131e] px-2.5">
                   <select
                     value={activeTab?.id ?? ''}
-                    onChange={(e) =>
-                      setActiveTab(activeWorld.id, e.target.value, 'primary')
-                    }
-                    aria-label="Primary pane document"
-                    className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none focus:border-[var(--wf-accent)]"
+                    onChange={(e) => setActiveTab(activeWorld.id, e.target.value, 'primary')}
+                    aria-label="Primary pane"
+                    className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none"
                   >
-                    {tabs.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title}
-                      </option>
-                    ))}
+                    {tabs.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
                   </select>
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
-                    Primary
-                  </span>
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Primary</span>
                 </div>
               )}
-              <div className="min-h-0 flex-1 overflow-hidden">
-                {renderTabContent(activeTab)}
-              </div>
+              <div className="min-h-0 flex-1 overflow-hidden">{renderTabContent(activeTab)}</div>
             </section>
 
             {splitOpen && (
@@ -695,40 +681,23 @@ export default function App() {
                 <section
                   onMouseDown={() => setFocusedPane('secondary')}
                   className={`flex min-w-0 flex-1 flex-col overflow-hidden ${
-                    focusedPane === 'secondary'
-                      ? 'ring-1 ring-inset ring-sky-500/40'
-                      : ''
+                    focusedPane === 'secondary' ? 'ring-1 ring-inset ring-sky-500/40' : ''
                   }`}
                 >
-                  {/* Secondary pane selector bar */}
                   <div className="flex h-9 shrink-0 items-center justify-between border-b border-slate-800 bg-[#0e131e] px-2.5">
                     <select
                       value={secondaryTab?.id ?? ''}
-                      onChange={(e) =>
-                        setActiveTab(activeWorld.id, e.target.value, 'secondary')
-                      }
-                      aria-label="Secondary pane document"
-                      className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none focus:border-sky-500"
+                      onChange={(e) => setActiveTab(activeWorld.id, e.target.value, 'secondary')}
+                      aria-label="Secondary pane"
+                      className="max-w-[260px] rounded border border-slate-700/70 bg-[#141a26] px-2 py-0.5 text-xs text-slate-200 outline-none"
                     >
-                      {tabs.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.title}
-                        </option>
-                      ))}
+                      {tabs.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
                     </select>
-                    <button
-                      type="button"
-                      onClick={() => toggleSplitPane(activeWorld.id)}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-                      title="Close split pane"
-                      aria-label="Close split pane"
-                    >
+                    <button type="button" onClick={() => toggleSplitPane(activeWorld.id)} className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-hidden">
-                    {renderTabContent(secondaryTab ?? activeTab)}
-                  </div>
+                  <div className="min-h-0 flex-1 overflow-hidden">{renderTabContent(secondaryTab ?? activeTab)}</div>
                 </section>
               </>
             )}
@@ -736,48 +705,39 @@ export default function App() {
         </div>
       )}
 
-      {/* Modals */}
-      <WorldModal
-        open={worldModalOpen}
-        mode="create"
-        onClose={() => setWorldModalOpen(false)}
-        onSubmit={handleCreateWorld}
-      />
+      <WorldModal open={worldModalOpen} mode="create" onClose={() => setWorldModalOpen(false)} onSubmit={handleCreateWorld} />
 
       <SearchModal
         open={searchOpen}
         worldId={activeWorldId}
         worldName={activeWorld?.name ?? 'World'}
         onClose={() => setSearchOpen(false)}
-        onSelectDocument={(docId, title) =>
-          activeWorldId && openDocumentTab(activeWorldId, docId, title)
-        }
-        onSelectFolder={(folderId) => {
-          if (activeWorldId) {
-            setFolderExpanded(activeWorldId, folderId, true);
-          }
-        }}
+        onSelectDocument={(docId, title) => activeWorldId && openDocumentTab(activeWorldId, docId, title)}
+        onSelectFolder={(folderId) => activeWorldId && setFolderExpanded(activeWorldId, folderId, true)}
       />
 
       <SettingsModal
         open={settingsOpen}
         world={activeWorld}
+        entityTypes={entityTypes}
         uiSettings={uiSettings}
         onClose={() => setSettingsOpen(false)}
         onSaveWorld={handleSaveWorldInfo}
         onUpdateUiSettings={handleUpdateUiSettings}
+        onTypesChanged={async () => {
+          if (activeWorldId) setEntityTypes(await api.listTypes(activeWorldId));
+        }}
         onRequestDeleteWorld={() => setDeleteWorldConfirm(true)}
       />
 
       <ConfirmDialog
-        open={!!deleteTargetDoc}
-        title="Delete document?"
-        description={`“${deleteTargetDoc?.title ?? ''}” will be permanently deleted from this world.`}
-        confirmLabel="Delete Document"
-        danger
+        open={!!archiveTargetDoc}
+        title="Move card to Archive?"
+        description={`“${archiveTargetDoc?.title ?? ''}” will be moved to Archive where you can restore it anytime (or permanently delete it).`}
+        confirmLabel="Move to Archive"
         busy={confirmBusy}
-        onConfirm={() => void handleDeleteDocumentConfirm()}
-        onCancel={() => setDeleteTargetDoc(null)}
+        onConfirm={() => void handleArchiveDocumentConfirm()}
+        onCancel={() => setArchiveTargetDoc(null)}
       />
 
       <ConfirmDialog
@@ -794,7 +754,7 @@ export default function App() {
       <ConfirmDialog
         open={deleteWorldConfirm}
         title={`Delete “${activeWorld?.name ?? ''}”?`}
-        description="This permanently removes the entire world along with every folder and document inside it. This action cannot be undone."
+        description="This permanently removes the entire world along with every folder and document inside it."
         confirmLabel="Delete World"
         danger
         busy={confirmBusy}

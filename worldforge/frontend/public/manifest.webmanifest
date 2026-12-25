@@ -1,0 +1,16 @@
+{
+  "name": "WorldForge — Worldbuilding Workspace",
+  "short_name": "WorldForge",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0d14",
+  "theme_color": "#06b6d4",
+  "description": "Independent worldbuilding workspace with cards, knowledge graph, timelines, maps, canvas, tables, wiki, and writing utilities.",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2306b6d4'/%3E%3Cpath d='M96 36l52 30v60l-52 30-52-30V66l52-30z' fill='none' stroke='white' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M96 96l52-30M96 96v60M96 96L44 66' fill='none' stroke='white' stroke-width='10' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

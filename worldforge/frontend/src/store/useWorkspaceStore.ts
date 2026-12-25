@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { SaveStatus, UiSettings, WorkspaceTab } from '../types';
+import type { SaveStatus, UiSettings, WorkspaceTab, WorkspaceToolKind } from '../types';
 
 export interface ToastItem {
   id: string;
@@ -67,6 +67,7 @@ interface WorkspaceStore {
     targetPane?: 'primary' | 'secondary'
   ) => void;
   openDashboardTab: (worldId: string) => void;
+  openToolTab: (worldId: string, tool: WorkspaceToolKind, title: string) => void;
   openNewTab: (worldId: string) => void;
   setActiveTab: (worldId: string, tabId: string, pane?: 'primary' | 'secondary') => void;
   closeTab: (worldId: string, tabId: string) => void;
@@ -204,6 +205,23 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
             layouts: {
               ...s.layouts,
               [worldId]: { ...layout, tabs: nextTabs, activeTabId: 'dashboard' },
+            },
+          };
+        }),
+
+      openToolTab: (worldId, tool, title) =>
+        set((s) => {
+          const layout = s.layouts[worldId] ?? defaultWorldLayout();
+          const tabId = `tool:${tool}`;
+          const exists = layout.tabs.some((t) => t.id === tabId);
+          const nextTabs: WorkspaceTab[] = exists
+            ? layout.tabs
+            : [...layout.tabs, { id: tabId, kind: 'tool', tool, title }];
+          return {
+            focusedPane: 'primary',
+            layouts: {
+              ...s.layouts,
+              [worldId]: { ...layout, tabs: nextTabs, activeTabId: tabId },
             },
           };
         }),

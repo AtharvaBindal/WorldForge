@@ -9,21 +9,23 @@ from app.schemas import (
     SearchResultDocument,
     SearchResultFolder,
     safe_json_loads,
+    strip_html,
 )
 
 router = APIRouter(prefix="/api", tags=["search"])
 
 
 def _build_snippet(query: str, summary: str, body: str) -> str:
+    plain_body = strip_html(body)
     q_low = query.lower()
-    source = summary or body
-    idx = body.lower().find(q_low) if body else -1
+    source = summary or plain_body
+    idx = plain_body.lower().find(q_low) if (plain_body and q_low) else -1
     if idx >= 0:
         start = max(0, idx - 45)
-        end = min(len(body), idx + len(query) + 75)
+        end = min(len(plain_body), idx + len(query) + 75)
         prefix = "…" if start > 0 else ""
-        suffix = "…" if end < len(body) else ""
-        return f"{prefix}{body[start:end].replace(chr(10), ' ').strip()}{suffix}"
+        suffix = "…" if end < len(plain_body) else ""
+        return f"{prefix}{plain_body[start:end].replace(chr(10), ' ').strip()}{suffix}"
     clean = source.replace("\n", " ").strip()
     return (clean[:115] + "…") if len(clean) > 115 else clean
 
@@ -44,7 +46,7 @@ def search_world(
     if not cleaned:
         docs = (
             db.query(Document)
-            .filter(Document.world_id == world_id)
+            .filter(Document.world_id == world_id, Document.archived_at.is_(None))
             .order_by(Document.updated_at.desc())
             .limit(min(limit, 12))
             .all()
@@ -71,9 +73,13 @@ def search_world(
     pattern = f"%{cleaned}%"
     doc_query = db.query(Document).filter(
         Document.world_id == world_id,
+        Document.archived_at.is_(None),
         or_(
             Document.title.ilike(pattern),
             Document.summary.ilike(pattern),
+            Document.aliases_json.ilike(pattern),
+            Document.tags_json.ilike(pattern),
+            Document.properties_json.ilike(pattern),
             Document.content_json.ilike(pattern),
             Document.doc_type.ilike(pattern),
         ),
@@ -82,7 +88,6 @@ def search_world(
         doc_query = doc_query.filter(Document.doc_type == doc_type)
     matched_docs = doc_query.order_by(Document.updated_at.desc()).limit(limit).all()
 
-    # Rank title matches above body matches
     q_low = cleaned.lower()
     matched_docs.sort(
         key=lambda d: (

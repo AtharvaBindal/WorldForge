@@ -1,11 +1,10 @@
 import React from 'react';
 import {
   Activity,
+  Archive,
   BookOpen,
   Clock,
   FilePlus2,
-  FileText,
-  Folder as FolderIcon,
   FolderPlus,
   GitBranch,
   MapPin,
@@ -14,10 +13,12 @@ import {
   Search,
   Settings,
   Table2,
+  Upload,
   Wrench,
 } from 'lucide-react';
 import {
   DOC_TYPE_META,
+  getTypeMeta,
   type DocType,
   type Folder,
   type WorkspaceToolKind,
@@ -37,14 +38,26 @@ interface DashboardProps {
   onOpenSettings: () => void;
 }
 
-const QUICK_CREATE_TYPES: DocType[] = [
-  'document',
-  'character',
-  'location',
-  'faction',
-  'lore',
-  'note',
+const TOOL_TILES: {
+  id: WorkspaceToolKind;
+  label: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+  tone: string;
+}[] = [
+  { id: 'graph', label: 'World Graph', desc: 'Links & time slider', icon: Network, tone: 'text-cyan-300 bg-cyan-500/15 border-cyan-400/25' },
+  { id: 'timelines', label: 'Timelines', desc: 'Eras & calendar', icon: Clock, tone: 'text-amber-300 bg-amber-500/15 border-amber-400/25' },
+  { id: 'maps', label: 'Maps', desc: 'Pins, layers & travel', icon: MapPin, tone: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/25' },
+  { id: 'trees', label: 'Relation Trees', desc: 'Hierarchies & variants', icon: GitBranch, tone: 'text-violet-300 bg-violet-500/15 border-violet-400/25' },
+  { id: 'canvas', label: 'Canvas', desc: 'Notes, tiles & ink', icon: Pencil, tone: 'text-sky-300 bg-sky-500/15 border-sky-400/25' },
+  { id: 'table', label: 'Card Table', desc: 'Inline grid editor', icon: Table2, tone: 'text-indigo-300 bg-indigo-500/15 border-indigo-400/25' },
+  { id: 'wiki', label: 'Public Wiki', desc: 'Themes & spoiler gate', icon: BookOpen, tone: 'text-rose-300 bg-rose-500/15 border-rose-400/25' },
+  { id: 'utilities', label: 'Utilities Hub', desc: 'Story, dict & heraldry', icon: Wrench, tone: 'text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-400/25' },
+  { id: 'diagnostics', label: 'Diagnostics', desc: 'Gaps & daily prompt', icon: Activity, tone: 'text-lime-300 bg-lime-500/15 border-lime-400/25' },
+  { id: 'import_export', label: 'Import / Export', desc: 'Preview & ZIP backup', icon: Upload, tone: 'text-teal-300 bg-teal-500/15 border-teal-400/25' },
 ];
+
+const QUICK_CREATE_TYPES: DocType[] = ['character', 'location', 'faction', 'lore', 'event', 'note'];
 
 function formatRelative(iso: string): string {
   const diff = Math.max(0, Date.now() - Date.parse(iso));
@@ -53,8 +66,7 @@ function formatRelative(iso: string): string {
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -71,46 +83,86 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const totalWords = documents.reduce((sum, d) => sum + (d.word_count || 0), 0);
   const recentDocs = [...documents]
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
-    .slice(0, 8);
+    .slice(0, 6);
 
   const typeCounts = documents.reduce<Record<string, number>>((acc, doc) => {
     acc[doc.doc_type] = (acc[doc.doc_type] ?? 0) + 1;
     return acc;
   }, {});
-
   const folderNames = new Map(folders.map((f) => [f.id, f.name]));
 
   return (
-    <div className="h-full overflow-y-auto px-6 py-8 lg:px-10">
-      <div className="mx-auto max-w-5xl space-y-8">
-        {/* Hero */}
-        <div className="wf-glass-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
+    <div className="h-full overflow-y-auto px-5 py-6 lg:px-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Hero with subtle geometric orbital constellation art */}
+        <div className="wf-glass-card relative overflow-hidden rounded-3xl p-6 sm:p-7">
           <div
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-75"
-            style={{ background: 'radial-gradient(circle, var(--wf-orb-1) 0%, transparent 68%)' }}
+            className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full opacity-70"
+            style={{ background: 'radial-gradient(circle, var(--wf-orb-1) 0%, transparent 66%)' }}
           />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 320 200"
+            className="pointer-events-none absolute bottom-0 right-4 h-44 w-72 opacity-[0.18]"
+          >
+            <circle cx="210" cy="110" r="88" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" className="text-white" />
+            <circle cx="210" cy="110" r="54" fill="none" stroke="currentColor" strokeWidth="1" className="text-white" />
+            <line x1="125" y1="138" x2="210" y2="56" stroke="currentColor" strokeWidth="1" className="text-white" />
+            <line x1="210" y1="56" x2="286" y2="128" stroke="currentColor" strokeWidth="1" className="text-white" />
+            <circle cx="125" cy="138" r="4" fill="var(--wf-accent)" />
+            <circle cx="210" cy="56" r="5" fill="#fff" />
+            <circle cx="286" cy="128" r="3.5" fill="var(--wf-accent-hover)" />
+            <circle cx="210" cy="110" r="7" fill="var(--wf-accent)" opacity="0.6" />
+          </svg>
+
           <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="max-w-2xl">
               <div className="mb-2 flex items-center gap-2">
-                <span className="rounded-full border border-[var(--wf-accent-ring)] bg-[var(--wf-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-white">
+                <span className="rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
                   {world.genre}
                 </span>
-                <span className="text-xs text-slate-500">WorldForge v0.2 Workspace</span>
+                <span className="text-[11px] text-slate-400">WorldForge Studio</span>
               </div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-[34px]">
                 {world.name}
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-300/90">
                 {world.description ||
-                  'Add a description in World Settings to summarize the premise, tone, and rules of this universe.'}
+                  'Add a premise and tone in World Settings to introduce this universe.'}
               </p>
+
+              {/* Inline sleek metrics strip */}
+              <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
+                {[
+                  [documents.length, 'Documents', 'text-white'],
+                  [folders.length, 'Folders', 'text-amber-300'],
+                  [totalWords.toLocaleString(), 'Words', 'text-emerald-300'],
+                  [world.stats?.link_count ?? 0, 'Links', 'text-cyan-300'],
+                ].map(([val, lbl, cls]) => (
+                  <div
+                    key={String(lbl)}
+                    className="flex items-baseline gap-1.5 rounded-xl border border-white/10 bg-black/25 px-3 py-1.5"
+                  >
+                    <span className={`text-sm font-bold ${cls}`}>{val}</span>
+                    <span className="text-[11px] text-slate-400">{lbl}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onCreateDocument('document')}
+                className="wf-cta-btn flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs"
+              >
+                <FilePlus2 className="h-3.5 w-3.5" />
+                New Card
+              </button>
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500 hover:text-white"
+                className="wf-glass-btn flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2 text-xs font-medium text-slate-200 hover:border-white/25 hover:bg-white/[0.1]"
               >
                 <Search className="h-3.5 w-3.5" />
                 Search
@@ -118,161 +170,89 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500 hover:text-white"
+                className="wf-glass-btn flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2 text-xs font-medium text-slate-200 hover:border-white/25 hover:bg-white/[0.1]"
+                title="World Settings"
               >
                 <Settings className="h-3.5 w-3.5" />
-                World Settings
               </button>
-            </div>
-          </div>
-
-          {/* Metrics */}
-          <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="wf-glass-card rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-300/80">
-                <FileText className="h-3.5 w-3.5 text-[var(--wf-accent-hover)]" />
-                Documents
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-white">
-                {documents.length}
-              </div>
-            </div>
-            <div className="wf-glass-card rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-300/80">
-                <FolderIcon className="h-3.5 w-3.5 text-amber-400" />
-                Folders
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-white">
-                {folders.length}
-              </div>
-            </div>
-            <div className="wf-glass-card rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-300/80">
-                <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
-                Total Words
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-white">
-                {totalWords.toLocaleString()}
-              </div>
-            </div>
-            <div className="wf-glass-card rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-300/80">
-                <Network className="h-3.5 w-3.5 text-cyan-400" />
-                Links
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-white">
-                {world.stats?.link_count ?? 0}
-              </div>
             </div>
           </div>
         </div>
 
-        {/* World Tools Launcher */}
+        {/* Symmetric 5×2 Tools Grid — ZERO Orphans! */}
         <section>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-300/75">
-            World Tools & Utilities
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {([
-              ['graph', 'World Graph', Network, 'Cytoscape + Time Slider'],
-              ['timelines', 'Timelines', Clock, 'Eras, Events & Calendar'],
-              ['maps', 'Maps', MapPin, 'Pins, Layers & Travel'],
-              ['trees', 'Relation Trees', GitBranch, 'Hierarchies & Variants'],
-              ['canvas', 'Canvas', Pencil, 'Notes, Tiles & Ink'],
-              ['table', 'Card Table', Table2, 'Spreadsheet View'],
-              ['wiki', 'Public Wiki', BookOpen, 'Themes & Spoiler Safe'],
-              ['utilities', 'Utilities Hub', Wrench, 'Story, Dict, Heraldry'],
-              ['diagnostics', 'Gaps & Daily Q', Activity, 'Health & Warnings'],
-            ] as [WorkspaceToolKind, string, React.FC<{ className?: string }>, string][]).map(([id, label, Icon, desc]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onOpenTool(id, label)}
-                className="wf-glass-card wf-glass-card-interactive flex flex-col items-start gap-1.5 rounded-2xl p-4 text-left"
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06]">
-                  <Icon className="h-4 w-4 text-[var(--wf-accent-hover)]" />
-                </div>
-                <span className="mt-1 text-xs font-semibold text-white">{label}</span>
-                <span className="text-[11px] text-slate-400">{desc}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Quick Create */}
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Quick Create
+          <div className="mb-2.5 flex items-center justify-between">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Studio Tools
             </h2>
             <button
               type="button"
-              onClick={onCreateFolder}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#121824] px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white"
+              onClick={() => onOpenTool('archive', 'Archive / Restore')}
+              className="flex items-center gap-1 text-[11px] text-slate-400 transition hover:text-white"
             >
-              <FolderPlus className="h-3.5 w-3.5 text-amber-400" />
-              New Folder
+              <Archive className="h-3 w-3" />
+              Archive ({world.stats?.archived_count ?? 0})
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
-            {QUICK_CREATE_TYPES.map((type) => {
-              const meta = DOC_TYPE_META[type];
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            {TOOL_TILES.map((t) => {
+              const Icon = t.icon;
               return (
                 <button
-                  key={type}
+                  key={t.id}
                   type="button"
-                  onClick={() => onCreateDocument(type)}
-                  className="wf-glass-card wf-glass-card-interactive flex flex-col items-start gap-2 rounded-2xl p-3 text-left"
+                  onClick={() => onOpenTool(t.id, t.label)}
+                  className="wf-glass-card wf-glass-card-interactive flex flex-col items-start gap-2 rounded-2xl p-3.5 text-left"
                 >
-                  <FilePlus2 className="h-4 w-4 text-[var(--wf-accent-hover)]" />
-                  <span className="text-xs font-medium text-slate-200">{meta.label}</span>
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-xl border ${t.tone}`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-white">{t.label}</div>
+                    <div className="mt-0.5 text-[10.5px] text-slate-400">{t.desc}</div>
+                  </div>
                 </button>
               );
             })}
           </div>
         </section>
 
-        {/* Bottom split: Recent + Type breakdown */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          <section className="lg:col-span-2">
-            <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        {/* Bottom balanced 3-column bento: Recent + Quick Create + Breakdown */}
+        <div className="grid gap-4 lg:grid-cols-12">
+          <section className="lg:col-span-6">
+            <h2 className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               <Clock className="h-3.5 w-3.5" />
               Recently Updated
             </h2>
             {recentDocs.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 bg-[#101520] px-6 py-12 text-center text-sm text-slate-400">
-                This world has no documents yet. Use Quick Create above to start building!
+              <div className="wf-glass-card rounded-2xl px-6 py-10 text-center text-xs text-slate-400">
+                No documents yet. Click <strong>New Card</strong> to start building.
               </div>
             ) : (
-              <div className="wf-glass-card divide-y divide-white/[0.07] overflow-hidden rounded-2xl">
+              <div className="wf-glass-card divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
                 {recentDocs.map((doc) => {
-                  const meta = DOC_TYPE_META[doc.doc_type] ?? DOC_TYPE_META.document;
+                  const meta = getTypeMeta(doc.doc_type);
                   const fName = doc.folder_id ? folderNames.get(doc.folder_id) : null;
                   return (
                     <button
                       key={doc.id}
                       type="button"
                       onClick={() => onOpenDocument(doc)}
-                      className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-slate-800/55"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.05]"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium text-slate-100">
-                            {doc.title}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
-                          >
-                            {meta.label}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                          {fName && <span>{fName} ·</span>}
-                          <span>{doc.word_count} words</span>
-                          <span>· {formatRelative(doc.updated_at)}</span>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: meta.color, boxShadow: `0 0 8px ${meta.color}88` }}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-medium text-slate-100">{doc.title}</div>
+                          <div className="text-[10.5px] text-slate-500">
+                            {fName ? `${fName} · ` : ''}{doc.word_count} words · {formatRelative(doc.updated_at)}
+                          </div>
                         </div>
                       </div>
+                      <span className="shrink-0 text-[10px] text-slate-400">{meta.label}</span>
                     </button>
                   );
                 })}
@@ -280,32 +260,63 @@ export const Dashboard: React.FC<DashboardProps> = ({
             )}
           </section>
 
-          <section>
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              By Document Type
+          <section className="lg:col-span-3">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Quick Create
+              </h2>
+              <button
+                type="button"
+                onClick={onCreateFolder}
+                className="flex items-center gap-1 text-[10.5px] text-amber-300/90 hover:text-amber-200"
+              >
+                <FolderPlus className="h-3 w-3" /> Folder
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {QUICK_CREATE_TYPES.map((type) => {
+                const meta = DOC_TYPE_META[type] ?? getTypeMeta(type);
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => onCreateDocument(type)}
+                    className="wf-glass-card wf-glass-card-interactive flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-left"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <span className="truncate text-[11.5px] font-medium text-slate-200">{meta.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="lg:col-span-3">
+            <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Collection Mix
             </h2>
-            <div className="wf-glass-card space-y-2 rounded-2xl p-4">
+            <div className="wf-glass-card space-y-2.5 rounded-2xl p-4">
               {Object.keys(typeCounts).length === 0 ? (
-                <p className="text-xs text-slate-500">No entries recorded yet.</p>
+                <p className="text-xs text-slate-500">No entries yet.</p>
               ) : (
                 Object.entries(typeCounts)
                   .sort((a, b) => b[1] - a[1])
                   .map(([type, count]) => {
-                    const meta =
-                      DOC_TYPE_META[type as DocType] ?? DOC_TYPE_META.document;
-                    const pct = documents.length
-                      ? Math.round((count / documents.length) * 100)
-                      : 0;
+                    const meta = getTypeMeta(type);
+                    const pct = documents.length ? Math.round((count / documents.length) * 100) : 0;
                     return (
                       <div key={type} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-[11px]">
                           <span className="text-slate-300">{meta.label}</span>
-                          <span className="font-medium text-slate-400">{count}</span>
+                          <span className="font-mono text-slate-400">{count}</span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                           <div
-                            className="h-full rounded-full bg-[var(--wf-accent)]"
-                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${pct}%`, backgroundColor: meta.color }}
                           />
                         </div>
                       </div>

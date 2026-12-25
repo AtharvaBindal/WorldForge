@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Copy,
   FilePlus2,
-  FileText,
   Folder as FolderIcon,
   FolderOpen,
   FolderPlus,
@@ -238,11 +237,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <div
           onClick={() => onOpenDocument(doc)}
-          style={{ paddingLeft: `${12 + depth * 14}px` }}
-          className={`group flex cursor-pointer items-center gap-2 rounded-lg pr-1.5 text-xs transition ${rowPad} ${
+          style={{ paddingLeft: `${10 + depth * 14}px` }}
+          className={`group flex cursor-pointer items-center gap-2 rounded-xl pr-1.5 text-xs transition ${rowPad} ${
             isActive
-              ? 'bg-[var(--wf-accent-soft)] text-white'
-              : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+              ? 'border border-white/15 bg-[var(--wf-accent-soft)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+              : 'border border-transparent text-slate-300/90 hover:bg-white/[0.06] hover:text-white'
           }`}
         >
           <input
@@ -255,19 +254,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )
             }
             aria-label={`Select ${doc.title}`}
-            className="hidden h-3 w-3 shrink-0 accent-[var(--wf-accent)] group-hover:block checked:block"
+            className="hidden h-3 w-3 shrink-0 rounded accent-[var(--wf-accent)] group-hover:block checked:block"
           />
-          <FileText className="h-3.5 w-3.5 shrink-0 opacity-70" />
-          <span className="min-w-0 flex-1 truncate font-medium">{doc.title}</span>
           <span
-            className={`hidden shrink-0 rounded px-1 py-0.2 text-[9px] font-medium uppercase opacity-75 group-hover:hidden xl:inline ${getTypeMeta(doc.doc_type).badgeClass}`}
-          >
-            {meta.label.slice(0, 4)}
-          </span>
+            className="h-2 w-2 shrink-0 rounded-full transition group-hover:scale-125"
+            style={{ backgroundColor: getTypeMeta(doc.doc_type).color, boxShadow: isActive ? `0 0 8px ${getTypeMeta(doc.doc_type).color}` : 'none' }}
+            title={meta.label}
+          />
+          <span className="min-w-0 flex-1 truncate font-medium">{doc.title}</span>
           <button
             type="button"
             onClick={(e) => openContextMenu(e, menuKey, 270)}
-            className="hidden rounded p-0.5 text-slate-400 hover:bg-slate-700 hover:text-white group-hover:flex"
+            className="hidden rounded-md p-0.5 text-slate-400 hover:bg-white/10 hover:text-white group-hover:flex"
             aria-label={`Actions for ${doc.title}`}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
@@ -702,11 +700,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Bottom quick-create */}
-      <div className="relative border-t border-slate-800/80 p-2.5">
+      <div className="relative border-t border-white/[0.08] p-2.5">
         <button
           type="button"
           onClick={() => setNewMenuOpen((v) => !v)}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--wf-accent)] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--wf-accent-hover)]"
+          className="wf-cta-btn flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs"
         >
           <FilePlus2 className="h-3.5 w-3.5" />
           New Document

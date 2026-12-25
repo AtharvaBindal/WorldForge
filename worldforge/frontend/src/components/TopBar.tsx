@@ -23,7 +23,6 @@ import {
   Upload,
   Wrench,
   X,
-  CheckCircle2,
   Loader2,
   AlertCircle,
   WifiOff,
@@ -343,22 +342,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         )}
 
-        {globalSaveStatus && (
+        {globalSaveStatus && activeTabId !== `doc:${tabs.find((t) => t.id === activeTabId && t.kind === 'document')?.id}` && globalSaveStatus !== 'saved' && (
           <div
             className={`hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium xl:flex ${
               globalSaveStatus === 'saving'
                 ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
                 : globalSaveStatus === 'error'
                   ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                  : globalSaveStatus === 'dirty'
-                    ? 'border-amber-500/35 bg-amber-500/10 text-amber-300'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                  : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
             }`}
           >
             {globalSaveStatus === 'saving' && <Loader2 className="h-3 w-3 animate-spin" />}
-            {globalSaveStatus === 'saved' && <CheckCircle2 className="h-3 w-3" />}
             {(globalSaveStatus === 'error' || globalSaveStatus === 'dirty') && <AlertCircle className="h-3 w-3" />}
-            <span>{globalSaveStatus === 'saving' ? 'Saving…' : globalSaveStatus === 'error' ? 'Error' : globalSaveStatus === 'dirty' ? 'Unsaved' : 'Saved'}</span>
+            <span>{globalSaveStatus === 'saving' ? 'Saving…' : globalSaveStatus === 'error' ? 'Error' : 'Unsaved'}</span>
           </div>
         )}
 

@@ -701,32 +701,44 @@ export const DocumentPane: React.FC<DocumentPaneProps> = ({
               </div>
             )}
 
-            {/* Title & Summary */}
-            <div>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  scheduleSave();
-                }}
-                onBlur={() => dirtyRef.current && void flushSave()}
-                placeholder="Card Title"
-                aria-label="Document title"
-                className="w-full bg-transparent text-3xl font-bold tracking-tight text-white placeholder-slate-600 outline-none"
-              />
-              <textarea
-                value={summary}
-                onChange={(e) => {
-                  setSummary(e.target.value);
-                  scheduleSave();
-                }}
-                onBlur={() => dirtyRef.current && void flushSave()}
-                rows={2}
-                placeholder="Short summary or tagline (indexed by live search & Wiki)…"
-                aria-label="Document summary"
-                className="mt-1.5 w-full resize-none border-b border-slate-800/80 bg-transparent pb-2.5 text-sm leading-relaxed text-slate-400 placeholder-slate-600 outline-none focus:border-[var(--wf-accent)]"
-              />
+            {/* Title & Summary with refined monogram avatar */}
+            <div className="flex items-start gap-3.5">
+              {!imageUrl && (
+                <div
+                  className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 text-base font-bold text-white shadow-lg"
+                  style={{
+                    background: `linear-gradient(135deg, ${activeTypeObj?.color ?? typeMeta.color}aa, ${activeTypeObj?.color ?? typeMeta.color}33)`,
+                  }}
+                >
+                  {(title.trim()[0] || '?').toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    scheduleSave();
+                  }}
+                  onBlur={() => dirtyRef.current && void flushSave()}
+                  placeholder="Card Title"
+                  aria-label="Document title"
+                  className="w-full bg-transparent text-3xl font-bold tracking-tight text-white placeholder-slate-600 outline-none"
+                />
+                <textarea
+                  value={summary}
+                  onChange={(e) => {
+                    setSummary(e.target.value);
+                    scheduleSave();
+                  }}
+                  onBlur={() => dirtyRef.current && void flushSave()}
+                  rows={2}
+                  placeholder="Short summary or tagline (indexed by live search & Wiki)…"
+                  aria-label="Document summary"
+                  className="mt-1 w-full resize-none border-b border-white/[0.08] bg-transparent pb-2 text-sm leading-relaxed text-slate-400 placeholder-slate-600 outline-none focus:border-[var(--wf-accent)]"
+                />
+              </div>
             </div>
 
             {/* Aliases & Tags */}

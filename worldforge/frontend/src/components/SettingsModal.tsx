@@ -179,8 +179,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </nav>
 
           <div className="mt-auto rounded-lg border border-slate-800 bg-slate-900/50 p-2.5 text-[11px] leading-relaxed text-slate-400">
-            <div className="font-semibold text-slate-300">WorldForge Phase 1</div>
-            Core workspace foundation. All settings persist locally in SQLite.
+            <div className="font-semibold text-slate-300">WorldForge v0.2</div>
+            Full workspace suite backed by SQLite / FastAPI on Vercel Services.
           </div>
         </aside>
 

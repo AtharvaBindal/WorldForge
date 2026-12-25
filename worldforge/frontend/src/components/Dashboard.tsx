@@ -92,7 +92,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <span className="rounded-full border border-[var(--wf-accent-ring)] bg-[var(--wf-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-white">
                   {world.genre}
                 </span>
-                <span className="text-xs text-slate-500">Phase 1 Workspace</span>
+                <span className="text-xs text-slate-500">WorldForge v0.2 Workspace</span>
               </div>
               <h1 className="text-3xl font-bold tracking-tight text-white">
                 {world.name}

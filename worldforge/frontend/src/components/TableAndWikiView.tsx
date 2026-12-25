@@ -95,6 +95,29 @@ export const TablesView: React.FC<{
   );
 };
 
+function wikiHtml(raw: string): string {
+  if (!raw || !raw.trim()) return '';
+  if (/<(p|h1|h2|h3|ul|ol|blockquote|pre|div)\b/i.test(raw)) return raw;
+  const inline = (s: string) =>
+    s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>');
+  return raw
+    .split('\n')
+    .map((line) => {
+      const t = line.trim();
+      if (!t) return '';
+      if (t.startsWith('## ')) return `<h3 style="font-weight:700;font-size:1.1rem;margin-top:1rem">${inline(t.slice(3))}</h3>`;
+      if (t.startsWith('# ')) return `<h2 style="font-weight:700;font-size:1.3rem;margin-top:1rem">${inline(t.slice(2))}</h2>`;
+      if (t.startsWith('- ') || t.startsWith('* ')) return `<div style="padding-left:1rem">• ${inline(t.slice(2))}</div>`;
+      return `<p style="margin:0.4rem 0">${inline(t)}</p>`;
+    })
+    .join('');
+}
+
 export const WikiView: React.FC<{
   world: World;
   documents: WorldDocument[];
@@ -144,8 +167,8 @@ export const WikiView: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-1 rounded border border-slate-800 p-0.5">
-          {([['desktop', Monitor], ['tablet', Tablet], ['phone', Smartphone]] as const).map(([k, Icon]) => (
-            <button key={k} type="button" onClick={() => setDevice(k)} className={`rounded p-1.5 ${device === k ? 'bg-[var(--wf-accent)] text-white' : 'text-slate-400'}`}>
+          {([['desktop', Monitor, 'Desktop preview'], ['tablet', Tablet, 'Tablet preview'], ['phone', Smartphone, 'Phone preview']] as const).map(([k, Icon, lbl]) => (
+            <button key={k} type="button" onClick={() => setDevice(k)} title={lbl} aria-label={lbl} className={`rounded p-1.5 ${device === k ? 'bg-[var(--wf-accent)] text-white' : 'text-slate-400'}`}>
               <Icon className="h-3.5 w-3.5" />
             </button>
           ))}
@@ -192,7 +215,7 @@ export const WikiView: React.FC<{
                   <div
                     className="prose prose-sm mt-5 max-w-none leading-relaxed opacity-90"
                     dangerouslySetInnerHTML={{
-                      __html: (activeDoc.content?.body ?? '').replace(/\n/g, '<br/>'),
+                      __html: wikiHtml(activeDoc.content?.body ?? ''),
                     }}
                   />
                 </>

@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import Link from '@tiptap/extension-link';
 import {
   Bold,
   Code,
@@ -83,7 +82,6 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     extensions: [
       StarterKit,
       Placeholder.configure({ placeholder }),
-      Link.configure({ openOnClick: false }),
     ],
     content: normalizeToHtml(value),
     onUpdate: ({ editor: ed }) => {

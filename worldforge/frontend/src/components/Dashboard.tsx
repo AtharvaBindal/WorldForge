@@ -4,14 +4,18 @@ import {
   Archive,
   BookOpen,
   Clock,
+  FileArchive,
   FilePlus2,
   FolderPlus,
   GitBranch,
   MapPin,
+  MessageSquareText,
   Network,
   Pencil,
   Search,
   Settings,
+  ShieldAlert,
+  Sparkles,
   Table2,
   Upload,
   Wrench,
@@ -37,6 +41,18 @@ interface DashboardProps {
   onOpenSearch: () => void;
   onOpenSettings: () => void;
 }
+
+const INTELLIGENCE_TILES: {
+  id: WorkspaceToolKind;
+  label: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+  tone: string;
+}[] = [
+  { id: 'import_center', label: 'Story Import Center', desc: 'Upload universe ZIP · 7-pass pipeline', icon: FileArchive, tone: 'text-cyan-200 bg-cyan-500/18 border-cyan-400/30' },
+  { id: 'continuity', label: 'Continuity Review', desc: '5-tier canon & conflict triage', icon: ShieldAlert, tone: 'text-amber-200 bg-amber-500/18 border-amber-400/30' },
+  { id: 'ask', label: 'Ask Universe', desc: 'Source-backed Q&A & citations', icon: MessageSquareText, tone: 'text-indigo-200 bg-indigo-500/18 border-indigo-400/30' },
+];
 
 const TOOL_TILES: {
   id: WorkspaceToolKind;
@@ -178,6 +194,38 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Story Intelligence Engine — Balanced 3-Column Row */}
+        <section>
+          <div className="mb-2.5 flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-300/90">
+              <Sparkles className="h-3.5 w-3.5" />
+              Story Intelligence Engine
+            </h2>
+            <span className="text-[10.5px] text-slate-400">7-Pass Pipeline · Local Ollama or Cloud</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {INTELLIGENCE_TILES.map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onOpenTool(t.id, t.label)}
+                  className="wf-glass-card wf-glass-card-interactive flex items-center gap-3 rounded-2xl p-3.5 text-left"
+                >
+                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${t.tone}`}>
+                    <Icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-white">{t.label}</div>
+                    <div className="mt-0.5 truncate text-[10.5px] text-slate-400">{t.desc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {/* Symmetric 5×2 Tools Grid — ZERO Orphans! */}
         <section>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Palette, Plus, Settings, Shapes, Trash2, X, Globe } from 'lucide-react';
+import { Cpu, Palette, Plus, Settings, Shapes, Trash2, X, Globe } from 'lucide-react';
 import { api } from '../api/client';
+import { AISettingsPanel } from './AISettingsPanel';
 import {
   ACCENT_OPTIONS,
   type AccentColor,
@@ -26,7 +27,7 @@ interface SettingsModalProps {
   onRequestDeleteWorld: () => void;
 }
 
-type TabKey = 'world' | 'types' | 'appearance' | 'preferences';
+type TabKey = 'world' | 'types' | 'ai' | 'appearance' | 'preferences';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
@@ -154,6 +155,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
             <button
               type="button"
+              onClick={() => setTab('ai')}
+              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
+                tab === 'ai'
+                  ? 'bg-[var(--wf-accent-soft)] text-white'
+                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+              }`}
+            >
+              <Cpu className="h-4 w-4" />
+              AI & Ollama
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('appearance')}
               className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
                 tab === 'appearance'
@@ -192,9 +205,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ? 'World Info'
                 : tab === 'types'
                   ? 'Custom Types, Subtypes & Colors'
-                  : tab === 'appearance'
-                    ? 'Appearance'
-                    : 'Preferences'}
+                  : tab === 'ai'
+                    ? 'AI Router, Ollama & Encrypted Key Vault'
+                    : tab === 'appearance'
+                      ? 'Appearance'
+                      : 'Preferences'}
             </h2>
             <button
               type="button"
@@ -419,6 +434,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
             )}
+
+            {tab === 'ai' && <AISettingsPanel />}
 
             {tab === 'appearance' && (
               <div className="space-y-6">

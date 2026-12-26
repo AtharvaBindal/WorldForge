@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Globe, Plus, X, AlertCircle, RefreshCw } from 'lucide-react';
 import { api } from './api/client';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { ContinuityReviewView } from './components/ContinuityReviewView';
 import { Dashboard } from './components/Dashboard';
 import { DocumentPane } from './components/DocumentPane';
 import { MapsView } from './components/MapsView';
@@ -9,11 +10,13 @@ import { NewTabView } from './components/NewTabView';
 import { SearchModal } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
+import { StoryImportView } from './components/StoryImportView';
 import { TablesView, WikiView } from './components/TableAndWikiView';
 import { TimelinesView } from './components/TimelinesView';
 import { ToastContainer } from './components/ToastContainer';
 import { TopBar } from './components/TopBar';
 import { InfiniteCanvasView, RelationshipTreesView } from './components/TreesAndCanvasView';
+import { UniverseAskView } from './components/UniverseAskView';
 import { UtilitiesView } from './components/UtilitiesView';
 import { WorldGraphView } from './components/WorldGraphView';
 import { WorldModal } from './components/WorldModal';
@@ -469,6 +472,32 @@ export default function App() {
 
     if (tab.kind === 'tool') {
       switch (tab.tool) {
+        case 'import_center':
+          return (
+            <StoryImportView
+              worldId={activeWorldId}
+              onWorldUpdated={() => loadWorldData(activeWorldId)}
+              onOpenTool={(tool, title) => openToolTab(activeWorldId, tool, title)}
+              onNotify={(m) => pushToast('success', m)}
+              onError={(m) => pushToast('error', m)}
+            />
+          );
+        case 'continuity':
+          return (
+            <ContinuityReviewView
+              worldId={activeWorldId}
+              onNotify={(m) => pushToast('success', m)}
+              onError={(m) => pushToast('error', m)}
+            />
+          );
+        case 'ask':
+          return (
+            <UniverseAskView
+              worldId={activeWorldId}
+              onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)}
+              onError={(m) => pushToast('error', m)}
+            />
+          );
         case 'graph':
           return <WorldGraphView worldId={activeWorldId} entityTypes={entityTypes} onOpenDocument={(id, t) => openDocumentTab(activeWorldId, id, t)} />;
         case 'timelines':

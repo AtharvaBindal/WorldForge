@@ -288,6 +288,9 @@ export interface UiSettings {
 export type SaveStatus = 'saved' | 'saving' | 'dirty' | 'error';
 
 export type WorkspaceToolKind =
+  | 'import_center'
+  | 'continuity'
+  | 'ask'
   | 'graph'
   | 'timelines'
   | 'maps'
@@ -299,6 +302,170 @@ export type WorkspaceToolKind =
   | 'archive'
   | 'diagnostics'
   | 'import_export';
+
+export type RoutingMode = 'local_first' | 'cloud_first' | 'cheapest' | 'best_quality' | 'automatic';
+
+export interface IntelligencePassDef {
+  number: number;
+  key: string;
+  label: string;
+  description: string;
+  task_tier: string;
+  requires_approval_gate: boolean;
+}
+
+export interface ImportManifestItem {
+  id: string;
+  source_path: string;
+  filename: string;
+  ext: string;
+  doc_kind: string;
+  book_title: string;
+  book_number: number | null;
+  chapter_number: number | null;
+  reading_order_index: number | null;
+  order_confidence: number;
+  order_uncertainty_note: string;
+  chronology_hint: string;
+  chronology_year: number | null;
+  page_count: number | null;
+  word_count: number;
+  is_duplicate_of: string | null;
+  status: string;
+}
+
+export interface ChapterPassRun {
+  id: string;
+  import_doc_id: string;
+  pass_number: number;
+  pass_key: string;
+  status: string;
+  provider: string;
+  model: string;
+  execution_location: string;
+  confidence: number | null;
+  estimated_cost_usd: number | null;
+  error_message: string;
+  attempt: number;
+}
+
+export interface ImportJob {
+  id: string;
+  world_id: string;
+  archive_filename: string;
+  archive_size_bytes: number;
+  auto_mode: boolean;
+  status: string;
+  current_stage: string;
+  current_book: string;
+  current_chapter_id: string | null;
+  current_pass: number | null;
+  total_chapters: number;
+  completed_chapters: number;
+  failed_chapters: number;
+  retry_count: number;
+  routing_mode: RoutingMode;
+  max_cost_usd: number | null;
+  estimated_cost_usd: number;
+  error_message: string;
+  activity_log: { ts: string; msg: string }[];
+  created_at: string;
+  updated_at: string;
+  manifest?: ImportManifestItem[];
+  pass_runs?: ChapterPassRun[];
+}
+
+export interface ContinuityIssue {
+  id: string;
+  world_id: string;
+  job_id: string | null;
+  classification:
+    | 'confirmed_contradiction'
+    | 'possible_contradiction'
+    | 'unresolved_mystery'
+    | 'intentional_ambiguity'
+    | 'insufficient_information';
+  description: string;
+  entity_ids: string[];
+  evidence: { file?: string; quote?: string; quotes?: string[]; page?: string }[];
+  confidence: number;
+  suggested_resolution: string;
+  review_status: 'open' | 'accepted' | 'dismissed' | 'intentional';
+  created_at: string;
+}
+
+export interface AskSourceHit {
+  score: number;
+  source_type: string;
+  doc_id: string | null;
+  title: string;
+  doc_type: string;
+  epistemic_status: string;
+  excerpt: string;
+}
+
+export interface AskUniverseResponse {
+  question: string;
+  answer: string;
+  used_ai: boolean;
+  provider: string | null;
+  model: string | null;
+  sources: AskSourceHit[];
+}
+
+export interface OllamaStatus {
+  endpoint: string;
+  reachable: boolean;
+  models: {
+    model_id: string;
+    context_window: number;
+    reasoning_tier: string;
+    supports_json_schema: boolean;
+  }[];
+  note: string;
+}
+
+export interface AIProviderKey {
+  id: string;
+  label: string;
+  last4: string;
+  enabled: boolean;
+  priority: number;
+  last_error: string;
+}
+
+export interface AIProviderConfigItem {
+  id: string;
+  provider_name: string;
+  enabled: boolean;
+  priority: number;
+  endpoint_url: string;
+  preferred_model: string;
+  is_local: boolean;
+  keys: AIProviderKey[];
+}
+
+export interface AIUsageSummary {
+  total_requests: number;
+  total_estimated_cost_usd: number;
+  local_requests: number;
+  cloud_requests: number;
+  note: string;
+  logs: {
+    id: string;
+    provider: string;
+    model: string;
+    task_type: string;
+    execution_location: string;
+    input_tokens: number | null;
+    output_tokens: number | null;
+    estimated_cost_usd: number | null;
+    cost_is_reported: boolean;
+    success: boolean;
+    error_kind: string;
+    created_at: string;
+  }[];
+}
 
 export type WorkspaceTab =
   | { id: string; kind: 'dashboard'; title: string }

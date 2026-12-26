@@ -6,11 +6,13 @@ import {
   ChevronDown,
   Clock as ClockIcon,
   Columns2,
+  FileArchive,
   FileText,
   GitBranch,
   Globe,
   LayoutDashboard,
   MapPin,
+  MessageSquareText,
   Network,
   PanelLeft,
   Pencil,
@@ -18,6 +20,7 @@ import {
   Radio,
   Search,
   Settings,
+  ShieldAlert,
   Sparkles,
   Table2,
   Upload,
@@ -52,6 +55,9 @@ interface TopBarProps {
 }
 
 const TOOL_MENU: { id: WorkspaceToolKind; label: string; icon: React.FC<{ className?: string }> }[] = [
+  { id: 'import_center', label: 'Story Import Center', icon: FileArchive },
+  { id: 'continuity', label: 'Continuity Review', icon: ShieldAlert },
+  { id: 'ask', label: 'Ask Universe', icon: MessageSquareText },
   { id: 'graph', label: 'World Graph', icon: Network },
   { id: 'timelines', label: 'Timelines & Calendar', icon: ClockIcon },
   { id: 'maps', label: 'Maps & Travel', icon: MapPin },

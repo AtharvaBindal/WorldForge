@@ -6,6 +6,12 @@ python-dotenv>=1.0.1
 httpx>=0.27.0
 cryptography>=43.0.0
 alembic>=1.13.0
+python-multipart>=0.0.9
+pypdf>=5.0.0
+python-docx>=1.1.0
+striprtf>=0.0.26
+beautifulsoup4>=4.12.0
 pytest>=8.2.0
-# Optional for PostgreSQL production deployments:
+# Optional heavy/prod extras (install locally or on container worker):
+# pymupdf>=1.24.0
 # psycopg[binary]>=3.2.0

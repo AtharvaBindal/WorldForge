@@ -1,8 +1,12 @@
 import type {
   AccentColor,
+  AIProviderConfigItem,
+  AIUsageSummary,
+  AskUniverseResponse,
   BacklinksResponse,
   CardLink,
   CardProperty,
+  ContinuityIssue,
   DiagnosticsResponse,
   DocType,
   DocumentComment,
@@ -12,7 +16,11 @@ import type {
   Folder,
   GraphResponse,
   ImageCrop,
+  ImportJob,
+  IntelligencePassDef,
   MapMarker,
+  OllamaStatus,
+  RoutingMode,
   SearchResponse,
   Template,
   Timeline,
@@ -246,4 +254,105 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ value: settings }),
     }),
+
+  // Story Intelligence Engine & Shared Bridge API
+  listIntelligencePasses: () => request<IntelligencePassDef[]>('/api/intelligence/passes'),
+  uploadStoryZip: async (
+    worldId: string,
+    file: File,
+    opts: { auto_mode: boolean; routing_mode: RoutingMode; max_cost_usd?: number | null }
+  ): Promise<ImportJob> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('auto_mode', String(opts.auto_mode));
+    fd.append('routing_mode', opts.routing_mode);
+    if (opts.max_cost_usd !== undefined && opts.max_cost_usd !== null && !Number.isNaN(opts.max_cost_usd)) {
+      fd.append('max_cost_usd', String(opts.max_cost_usd));
+    }
+    const res = await fetch(`${BASE}/api/intelligence/worlds/${worldId}/upload-zip`, {
+      method: 'POST',
+      body: fd,
+    });
+    if (!res.ok) {
+      let message = `Upload failed (${res.status})`;
+      try {
+        const data = await res.json();
+        if (typeof data?.detail === 'string') message = data.detail;
+      } catch {
+        // ignore
+      }
+      throw new ApiError(message, res.status);
+    }
+    return (await res.json()) as ImportJob;
+  },
+  listImportJobs: (worldId: string) => request<ImportJob[]>(`/api/intelligence/worlds/${worldId}/jobs`),
+  getImportJob: (jobId: string) => request<ImportJob>(`/api/intelligence/jobs/${jobId}`),
+  patchManifestItem: (
+    jobId: string,
+    importDocId: string,
+    payload: Partial<{
+      doc_kind: string;
+      book_title: string;
+      chapter_number: number | null;
+      reading_order_index: number | null;
+      chronology_hint: string;
+    }>
+  ) =>
+    request<{ id: string; doc_kind: string; reading_order_index: number | null }>(
+      `/api/intelligence/jobs/${jobId}/manifest/${importDocId}`,
+      { method: 'PATCH', body: JSON.stringify(payload) }
+    ),
+  controlImportJob: (jobId: string, action: 'start' | 'pause' | 'resume' | 'cancel' | 'retry') =>
+    request<ImportJob>(`/api/intelligence/jobs/${jobId}/${action}`, { method: 'POST' }),
+  runNextImportChapter: (jobId: string) =>
+    request<ImportJob>(`/api/intelligence/jobs/${jobId}/run-next`, { method: 'POST' }),
+
+  // Continuity & Provenance
+  listContinuityIssues: (worldId: string, classification?: string, reviewStatus?: string) => {
+    const p = new URLSearchParams();
+    if (classification) p.set('classification', classification);
+    if (reviewStatus) p.set('review_status', reviewStatus);
+    const qs = p.toString() ? `?${p.toString()}` : '';
+    return request<ContinuityIssue[]>(`/api/intelligence/worlds/${worldId}/continuity${qs}`);
+  },
+  updateContinuityIssue: (
+    issueId: string,
+    payload: { review_status: ContinuityIssue['review_status']; suggested_resolution?: string }
+  ) =>
+    request<{ id: string; review_status: string }>(`/api/intelligence/continuity/${issueId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  // Universe Q&A
+  askUniverse: (worldId: string, question: string, routingMode: RoutingMode = 'local_first') =>
+    request<AskUniverseResponse>(`/api/intelligence/worlds/${worldId}/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question, routing_mode: routingMode }),
+    }),
+
+  // AI Router, Ollama & Encrypted Key Vault
+  getOllamaStatus: (endpoint?: string) => {
+    const qs = endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : '';
+    return request<OllamaStatus>(`/api/ai/ollama/status${qs}`);
+  },
+  listAIProviders: () => request<AIProviderConfigItem[]>('/api/ai/providers'),
+  upsertAIProvider: (payload: {
+    provider_name: string;
+    enabled: boolean;
+    priority: number;
+    endpoint_url?: string;
+    preferred_model?: string;
+    is_local?: boolean;
+  }) => request<{ id: string; provider_name: string; enabled: boolean }>('/api/ai/providers', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
+  addAIKey: (payload: { provider_name: string; label: string; api_key: string; priority?: number }) =>
+    request<{ id: string; provider_name: string; label: string; last4: string; enabled: boolean }>('/api/ai/keys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAIKey: (keyId: string) => request<void>(`/api/ai/keys/${keyId}`, { method: 'DELETE' }),
+  getAIUsage: () => request<AIUsageSummary>('/api/ai/usage'),
 };

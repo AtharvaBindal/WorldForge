@@ -6,7 +6,7 @@
 
 ---
 
-## Current Baseline (Already Built & Deployed — `v0.2.x`)
+## Current Baseline (`v0.2.x` + Story Intelligence Engine)
 
 - **Workspace:** Worlds, nested folders (cycle guard + safe reparent delete), multi-select bulk move, sorting, live search (`Ctrl+K`), tabs, 2-pane split view, ambient focus audio, clock, Liquid Glass UI (60 FPS single-pass blur), Performance Mode, accessibility reading fonts, PWA manifest.
 - **Card Studio:** TipTap rich-text editor, modular blocks & embeds, 7 built-in + custom types/subtypes/colors, aliases, tags, inline image upload/crop, `Hide from wiki`, spoiler year gate, custom typed properties (`text`/`choice`/`number`/`date`/`card_link`), templates, live entity mention detection, Links & Backlinks drawer, Version History & Restore, Comments, Archive/Restore.
@@ -19,77 +19,55 @@
 
 | Phase | Name | Status | Notes |
 |---|---|---|---|
-| **Phase 1** | Architecture & Foundations | **Completed & Verified** | Exact 7-pass registry, Fernet crypto, AI adapter ABC, job state machine, 11 SQLAlchemy models, Alembic baseline + reversible migration, Pass 7 export contract verified against live APIs (`pytest`: **11/11 passed**). |
-| **Phase 2** | ZIP Ingestion & Document Organizer | Pending | Safe extraction, ZIP-bomb guards, PDF/DOCX/TXT/MD/RTF/HTML parsing, classification, reading-order vs chronology manifest. |
-| **Phase 3** | Multi-Provider AI Router & Key Vault | Pending | Extensible adapter interface (`ollama`, `openai`, `gemini`, `anthropic`, `openrouter`), encrypted server-side key storage, fallback, rate-limit backoff, usage/cost tracking. |
-| **Phase 4** | Local Ollama Connector | Pending | Endpoint config, health/model discovery, local-first/cloud-first/auto modes, optional local companion worker. |
-| **Phase 5** | Seven-Pass Chapter Intelligence | Pending | Registry locked to user-approved order: `1. Reading → 2. Extraction → 3. Classification → 4. Entity Resolution → 5. Continuity → 6. Validation → 7. Export`. |
-| **Phase 6** | World Intelligence Extraction | Pending | Progressive entity extraction, provenance citations, canonicalization/merge, non-destructive conflict staging. |
-| **Phase 7** | Continuity & Canon Engine | Pending | 5-tier classification (`confirmed_contradiction`, `possible_contradiction`, `unresolved_mystery`, `intentional_ambiguity`, `insufficient_information`), review workflow. |
-| **Phase 8** | Autonomous Job Queue & Incremental Imports | Pending | DB-backed durable queue, pause/resume/cancel/retry, crash recovery, content-hash incremental re-imports, ZIP Import Dashboard UI. |
-| **Phase 9** | Integration, Scale & Hardening | Pending | Large archive tests, multi-provider failover tests, Ollama disconnect tests, auth & user isolation verification. |
+| **Phase 1** | Architecture & Foundations | **Completed & Verified** | Exact 7-pass registry, Fernet crypto, AI adapter ABC, job state machine, 11 SQLAlchemy models, Alembic baseline + reversible migration, Pass 7 export contract verified. |
+| **Phase 2** | ZIP Ingestion & Document Organizer | **Completed & Verified** | Safe extraction (`zip_security.py`: 150 MB archive / 25 MB file / 400 MB total / 2500 files / 120:1 ratio / path-traversal / symlink block), parsers (`PDF` via optional `fitz`→`pypdf`, `DOCX`, `TXT`, `MD`, `RTF`, `HTML` script-stripped, `.doc` graceful warning), classification, reading-order vs chronology separation, page-provenance chunking. |
+| **Phase 3** | Multi-Provider AI Router & Key Vault | **Completed & Verified** | Adapters for `ollama`, `openai`/`openrouter`/compatible, `gemini`, `anthropic`; Fernet encrypted server-side key vault; `local_first`/`cloud_first`/`cheapest`/`best_quality`/`automatic` routing; rate-limit cooldown + bounded fallback; `AIUsageLog` accounting. |
+| **Phase 4** | Local Ollama Connector | **Completed & Verified** | Live `/api/ai/ollama/status` health + model discovery, endpoint config in `Settings -> AI & Ollama`, optional companion worker (`python -m app.worker --mode local`). Verified graceful offline behavior. |
+| **Phase 5** | Seven-Pass Chapter Intelligence | **Completed & Verified** | Exact locked order: `1. Reading → 2. Extraction → 3. Classification → 4. Entity Resolution → 5. Continuity → 6. Validation → 7. Export`. Sequential execution, per-pass Pydantic v2 schema validation, intermediate persistence in `chapter_pass_runs`, retry without repeating completed passes, cost-cap pause. |
+| **Phase 6** | World Intelligence Extraction | **Completed & Verified** | Pass 7 exports into existing `documents`, `card_links`, `timeline_events`, `entity_provenance`, and `continuity_issues` — verified visible via existing `/api/worlds/{id}/graph` and UI endpoints. Never silently overwrites existing canon. |
+| **Phase 7** | Continuity & Canon Engine | **Completed & Verified** | 5-tier classification (`confirmed_contradiction`, `possible_contradiction`, `unresolved_mystery`, `intentional_ambiguity`, `insufficient_information`) + `ContinuityReviewView.tsx` (`Accept` / `Intentional` / `Dismiss`). |
+| **Phase 8** | Autonomous Job Queue, Incremental Imports & UI | **Completed & Verified** | DB-backed durable job queue + `worker.py` (crash-recovery stale-lock sweep, atomic claim), SHA-256 duplicate skipping (in-archive + cross-import), Bridge shared API (`/bridge-import`), `StoryImportView.tsx`, `UniverseAskView.tsx`, `AISettingsPanel.tsx`. |
+| **Phase 9** | Cloud Hardening, Auth & Large-Scale Ops | **Pending (requires external infra)** | Needs managed PostgreSQL (`DATABASE_URL`), object storage for >4.5 MB ZIPs, hosted cloud worker container, and app-level user auth/isolation before multi-user public launch. |
 
 ---
 
 ## Key Architectural Decisions
 
 1. **Extend, Do Not Rewrite:** All extracted entities, relationships, timelines, and lore write directly into existing `documents`, `card_links`, `timelines`, `timeline_events`, `entity_types`, and `world_tool_records` tables so the existing WorldForge UI explores imported universes immediately.
-2. **PostgreSQL for Production + SQLite for Local Dev:** Keep SQLAlchemy ORM so local dev/tests stay zero-setup on SQLite while production uses Postgres via `DATABASE_URL` (+ Alembic migrations).
-3. **Durable DB-Backed Job Queue (No Redis Required Initially):** Use `import_jobs`, `import_documents`, and `chapter_pass_runs` tables claimed atomically by a standalone Python worker (`python -m app.worker`), supporting pause, resume, retry per pass, cancellation, and crash recovery.
-4. **Dual Execution Modes (Local + Cloud):**
-   - **Local Mode:** User runs `python -m app.worker --mode local` on their laptop alongside Ollama (`127.0.0.1:11434`). Works even with large ZIPs and zero cloud AI cost.
-   - **Cloud Mode:** Hosted worker process (Docker/Railway/Fly/Render) processes jobs from Postgres using encrypted cloud provider keys while the laptop is off.
-5. **Two Distinct Ordering Concepts:** Every imported document tracks `reading_order_index` (publication/reader order) separately from `chronology_start_year` / `relative_chronology` (in-universe event order).
-6. **Zero Auto-Overwrite of Canon:** Conflicting facts go into `canon_conflicts` / `continuity_issues` for author review. Provenance records distinguish `source_text`, `ai_interpretation`, `inferred`, `uncertain`, `confirmed_canon`, and `user_correction`.
-7. **Security:** Fernet/AES-GCM server-side API key encryption (`WORLDFORGE_ENCRYPTION_KEY`); ZIP bomb limits (max compressed size, max uncompressed ratio, path traversal protection); untrusted story content isolated in prompt delimiters against prompt injection; no macros/scripts executed.
+2. **PostgreSQL for Production + SQLite for Local Dev:** SQLAlchemy ORM + Alembic (`0001_baseline_existing.py`, `0002_add_intelligence_tables.py`).
+3. **Durable DB-Backed Job Queue:** `import_jobs`, `import_documents`, and `chapter_pass_runs` claimed by standalone Python worker (`python -m app.worker --mode local|cloud`).
+4. **Two Distinct Ordering Concepts:** `reading_order_index` (publication/reader order) kept strictly separate from `chronology_hint` / `chronology_year` (in-universe event order).
+5. **Zero Auto-Overwrite of Canon:** Conflicting facts and uncertain entity merges are staged in `continuity_issues` for author review; `entity_provenance` tracks claim source and epistemic status.
+6. **Zero Fake AI / Honest Offline Behavior:** When no AI provider is reachable, `ask` returns exact retrieved database citations with `used_ai: false` and never fabricates lore.
+7. **Serverless Bundle Hygiene:** `pypdf>=5.0.0` (pure Python) is in `requirements.txt`; heavy `pymupdf` and `psycopg[binary]` are optional commented extras.
+8. **Security:** Fernet server-side key encryption (`WORLDFORGE_ENCRYPTION_KEY`); refuses plaintext fallback if key missing; prompt-injection delimiter wrapping (`<UNTRUSTED_STORY_DOCUMENT>`); ZIP-bomb & path-traversal guards.
+
+---
+
+## Test Verification
+
+- **Backend pytest suite (`worldforge/backend/.venv/Scripts/pytest.exe -v`):** **23 passed, 0 failed** (12.10s)
+  - `tests/test_api.py`: 5/5 passed (worlds, folders, docs, search, phase 2/3 APIs)
+  - `tests/test_intelligence_foundations.py`: 6/6 passed (7-pass registry order, job state machine, Fernet crypto, prompt-injection wrapper, Alembic reversible migration, Pass 7 contract)
+  - `tests/test_intelligence_engine.py`: 12/12 passed (ZIP security/bombs/path traversal/corrupted archives, TXT/MD/HTML/RTF/DOCX/PDF/.doc parsers, reading-order vs chronology separation, AI router fallback & usage logging, Ollama offline status, full 7-pass pipeline export into existing WorldForge tables + graph/continuity/provenance/Q&A, ZIP upload + in-archive & Bridge dedupe + controls + crash recovery, encrypted API key vault)
+- **Frontend build (`npm run build` in `worldforge/frontend`):** **Succeeded in 2.89s** (`tsc --noEmit && vite build`, 0 errors)
 
 ---
 
 ## Required External Services (For Full Production)
 
-| Service | Purpose | Required For | Current Status |
-|---|---|---|---|
-| **PostgreSQL** (e.g. Neon / Supabase) | Durable cloud database (replaces ephemeral `/tmp` SQLite on Vercel) | Production persistence & jobs | **Not configured yet** |
-| **Object Storage** (e.g. Vercel Blob / S3 / R2) | Large ZIP archive storage (bypasses Vercel's 4.5 MB request body limit) | Cloud ZIP uploads >4 MB | **Not configured yet** |
-| **Cloud Worker Host** (Docker / Railway / Fly / Render) | Long-running background job execution (beyond Vercel's 300s function cap) | Unattended cloud imports | **Not configured yet** |
-| **Local Ollama** (`127.0.0.1:11434`) | Local inference & model discovery | Local-first / free processing | Optional (user-installed) |
-| **AI Provider API Keys** (OpenAI / Gemini / Anthropic / OpenRouter) | Cloud reasoning & continuity passes | Cloud AI fallback | Optional (user-supplied) |
-| **Encryption Master Key** (`WORLDFORGE_ENCRYPTION_KEY`) | Encrypt API keys at rest | Cloud key vault | **Not configured yet** |
+| Service | Purpose | Current Status |
+|---|---|---|
+| **PostgreSQL** (`DATABASE_URL`, e.g. Neon / Supabase) | Durable cloud DB (replaces ephemeral `/tmp` SQLite on Vercel) | Not configured yet |
+| **Object Storage** (Vercel Blob / S3 / R2) | Cloud ZIP uploads >4.5 MB (Vercel request body limit) | Not configured yet |
+| **Cloud Worker Host** (Docker / Railway / Fly / Render) | Long-running background job execution (beyond 300s function cap) | Not configured yet |
+| **Encryption Master Key** (`WORLDFORGE_ENCRYPTION_KEY`) | Fernet key encryption at rest for cloud key vault | Set locally/tests; configure in Vercel Env Vars for cloud vault |
+| **Local Ollama** (`127.0.0.1:11434`) | Optional local AI inference | Optional (user-installed) |
+| **Cloud AI Keys** (OpenAI / Gemini / Anthropic / OpenRouter) | Optional cloud reasoning & fallback | Optional (user-supplied) |
 
 ---
 
-## Phase 1 Completed Modules
-- `backend/app/intelligence/pass_registry.py` — Authoritative 7-pass registry (`reading`, `extraction`, `classification`, `entity_resolution`, `continuity`, `validation`, `export`).
-- `backend/app/intelligence/crypto.py` — Fernet server-side API key encryption (`WORLDFORGE_ENCRYPTION_KEY`), masking (`last4`), tamper & missing-key rejection.
-- `backend/app/intelligence/jobs.py` — Persistent import job state machine (`uploaded` → `completed`/`cancelled`/`paused`/`failed`) + stale worker lease crash recovery.
-- `backend/app/intelligence/providers/base.py` — Abstract `AIProviderAdapter`, `ModelCapabilities`, `AIRequest`/`AIResponse`, `AIProviderError`, `RoutingMode`, and prompt-injection delimiter wrapper.
-- `backend/app/intelligence/contracts.py` — Pass 7 (`Export`) Pydantic contract validated directly against existing `DocumentCreate`, `CardLinkCreate`, and `TimelineEventCreate` schemas.
-- `backend/app/models_intelligence.py` — 11 additive SQLAlchemy tables (`users`, `import_jobs`, `import_documents`, `import_chunks`, `chapter_pass_runs`, `entity_provenance`, `continuity_issues`, `ai_providers`, `ai_api_keys`, `ai_routing_rules`, `ai_usage_logs`).
-- `backend/alembic/` — Non-destructive `0001_baseline` marker + reversible `0002_intelligence` migration.
-- `backend/tests/test_intelligence_foundations.py` — 6 new foundation & migration tests (total suite: **11/11 passed**).
+## Shared WorldForge / Storyverse Bridge Integration
 
-## WorldForge / Storyverse Bridge Integration Status
-- **Repository check:** No separate Chrome extension repository exists inside this workspace (only `worldforge/` and `vercel.json`).
-- **Planned shared contract:** Once the separate Bridge extension project is created/located, it must consume WorldForge's **shared backend API** (`/api/worlds/{id}/documents`, `/api/worlds/{id}/links`, `/api/intelligence/*`, `/api/ai/*`) rather than building a second entity database or AI pipeline.
-
-## Known Limitations / Bugs in Current Baseline
-
-- Vercel deployment currently uses ephemeral `/tmp/worldforge.db` (resets on cold start).
-- No application-level user authentication or multi-user `user_id` isolation yet (Vercel SSO currently protects `.vercel.app` deployments).
-- `worldforge/frontend/dist` bundle emits a Vite chunk-size warning (>500 kB single chunk) — code-splitting can be added later.
-- Minor DevTools accessibility hints: some form inputs lack `id`/`name` or `<label for>`.
-- Legacy binary `.doc` extraction requires external converter tooling (e.g. LibreOffice/antiword) not present by default on serverless runtimes.
-- `psycopg[binary]` is listed as optional comment in `requirements.txt` until a PostgreSQL instance is provisioned for production.
-- No separate WorldForge/Storyverse Bridge extension repo exists in this workspace yet.
-
----
-
-## Deployment Instructions (Current `v0.2.x`)
-
-- Hosted via Vercel Services (`vercel.json` at repo root):
-  - `backend`: `worldforge/backend` (`fastapi`, `entrypoint: app.main:app`) on `/api/(.*)`
-  - `frontend`: `worldforge/frontend` (`vite`, `dist/`, SPA fallback rewrite) on `/(.*)`
-- Local dev:
-  - Backend: `cd worldforge/backend && .\.venv\Scripts\uvicorn app.main:app --reload --port 8000`
-  - Frontend: `cd worldforge/frontend && npm run dev`
-- Backend tests: `cd worldforge/backend && .\.venv\Scripts\pytest -v`
+- **Repository check:** No separate Chrome extension repository exists inside this workspace (`worldforge/` + `vercel.json` only).
+- **Shared Import API Ready:** `POST /api/intelligence/worlds/{world_id}/bridge-import` ingests single chapters/selections directly into the same `import_jobs` / `import_documents` tables, deduplicates via SHA-256, and executes the same 7-pass pipeline.
